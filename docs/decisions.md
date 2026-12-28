@@ -85,3 +85,10 @@ Each entry records the decision, the alternatives and the reason for the choice.
 - **Decision:** a note is attached to the point, article or section named in it. If that element no longer exists, the note goes to its parent. A block is `repealed` only when nothing but its number is left.
 - **Alternatives:** attaching every note to the paragraph before it.
 - **Why:** "{Стаття 39 із змінами ...}" stands after the last point of the article and would give that point a wrong amendment date. "Абзац другий пункту 291.3 виключено" removes one paragraph, not the whole point.
+
+## 13. The parser fails if any text is lost
+
+- **Date:** 2026-12-28
+- **Decision:** after parsing, all characters of the source document are compared with the characters in blocks and notes. Any difference stops the command, and no file is written.
+- **Alternatives:** checking once by hand; comparing only the number of articles.
+- **Why:** silent loss is the most dangerous parser error: an early version hid everything after article 267 without failing. The check runs on every law and revision, including those we have not seen yet. It does not check order or levels; tests and the report cover those.

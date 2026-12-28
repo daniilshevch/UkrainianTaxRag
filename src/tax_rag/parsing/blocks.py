@@ -1,7 +1,9 @@
 """The common output format of all parsers."""
 
+from collections.abc import Iterable
 from datetime import date
 from enum import StrEnum
+from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -65,3 +67,16 @@ class Block(_Record):
         """The most recent change by law date; for equal dates, the one listed last."""
         amendments = [a for note in self.notes for a in note.amendments]
         return max(reversed(amendments), key=lambda a: a.law_date, default=None)
+
+
+def write_blocks(blocks: Iterable[Block], path: Path) -> None:
+    """Save blocks as JSON Lines: one block per line, without empty fields."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8", newline="\n") as file:
+        for block in blocks:
+            file.write(block.model_dump_json(exclude_defaults=True) + "\n")
+
+
+def read_blocks(path: Path) -> list[Block]:
+    with path.open(encoding="utf-8") as file:
+        return [Block.model_validate_json(line) for line in file]
