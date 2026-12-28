@@ -43,3 +43,17 @@ Each entry records the decision, the alternatives and the reason for the choice.
 - **Decision:** `block_id` for laws is the paragraph anchor from the official HTML, such as `n6951`.
 - **Alternatives:** the point number or the full path.
 - **Why:** point numbers repeat. Subsection 2 of Section XX has two different points 71, 72 and 74, and subsection 10 has two points 62. In the checked revision all anchors are unique.
+
+## 7. `lxml` reads the HTML
+
+- **Date:** 2026-12-28
+- **Decision:** use `lxml` to extract paragraphs.
+- **Alternatives:** BeautifulSoup; the standard `html.parser`.
+- **Why:** it tolerates the unquoted attributes in the source and reads the whole code (about 8 MB) in under a second. BeautifulSoup has a friendlier API but is slower, and `html.parser` would need more code of our own.
+
+## 8. Normalization changes only whitespace
+
+- **Date:** 2026-12-28
+- **Decision:** a lost superscript is written as `39-1`, and only when the numbers do not look like a range, a rate or a product code.
+- **Alternatives:** joining every `N - N`; restoring real superscripts (`39¹`).
+- **Why:** joining everything would turn `2012 - 2015` or `0,1 - 1` into wrong values. `39-1` can be typed in a query, unlike `39¹`. Because no other characters change, the result can be compared with the source automatically.
