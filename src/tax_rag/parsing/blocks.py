@@ -1,0 +1,67 @@
+"""The common output format of all parsers."""
+
+from datetime import date
+from enum import StrEnum
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class _Record(BaseModel):
+    # Parsers build records once; a misspelled field name must fail, not vanish.
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class ChangeKind(StrEnum):
+    AMENDED = "amended"  # із змінами
+    REWORDED = "reworded"  # в редакції
+    ADDED = "added"  # доповнено
+    REPEALED = "repealed"  # виключено
+
+
+class Amendment(_Record):
+    """One change made by one law."""
+
+    kind: ChangeKind
+    law: str  # "71-VIII"
+    law_date: date
+
+
+class Note(_Record):
+    """An editorial note `{...}`. The text is kept even if no amendment was recognized."""
+
+    text: str = Field(min_length=1)
+    amendments: tuple[Amendment, ...] = ()
+
+
+class Block(_Record):
+    """The smallest addressable piece of a document: a numbered point, a heading or a page part.
+
+    Fields that do not apply to a document type stay None: a PDF page has no article,
+    and the Tax Code has no page.
+    """
+
+    doc_id: str
+    block_id: str  # Unique within a document. Point numbers are not: some repeat.
+    text: str = Field(min_length=1)
+    path: tuple[str, ...] = ()  # Human-readable labels, from the outermost level
+
+    # Position in a law
+    section: str | None = None  # Розділ: "XIV"
+    chapter: str | None = None  # Глава: "1"
+    subsection: str | None = None  # Підрозділ, only in Section XX: "10"
+    article: str | None = None  # "39-1"
+    point: str | None = None  # "291.4"
+    subpoints: tuple[str, ...] = ()  # Levels below the point: ("4", "б")
+    anchor: str | None = None  # Link target on the official site: "n6951"
+    revision_date: date | None = None
+    repealed: bool = False
+    notes: tuple[Note, ...] = ()
+
+    # Position in a PDF
+    page: int | None = Field(default=None, ge=1)
+
+    @property
+    def last_amendment(self) -> Amendment | None:
+        """The most recent change by law date; for equal dates, the one listed last."""
+        amendments = [a for note in self.notes for a in note.amendments]
+        return max(reversed(amendments), key=lambda a: a.law_date, default=None)

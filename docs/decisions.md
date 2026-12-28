@@ -29,3 +29,17 @@ Each entry records the decision, the alternatives and the reason for the choice.
 - **Decision:** use `pgvector/pgvector:1.0.0-pg17`. The init script only enables the `vector` extension; it creates no tables.
 - **Alternatives:** the floating `pg17` tag; Postgres 18; creating the schema now.
 - **Why:** a floating tag can change the pgvector version between two evaluation runs. Postgres 17 is mature and the project needs nothing from version 18. The table layout depends on the chunk format, which is defined in the chunking stage.
+
+## 5. Parsers return a flat list of blocks
+
+- **Date:** 2026-12-28
+- **Decision:** every parser returns `Block` objects. Each block carries its full position (section, article, point) or its PDF page. Repealed points are kept and marked `repealed`.
+- **Alternatives:** a tree of sections, articles and points; dropping repealed points while parsing.
+- **Why:** a flat list is easy to store, check and chunk, and it also fits PDFs, which have no reliable hierarchy. Keeping repealed points makes it possible to verify that no paragraph was lost; they can be excluded from the index later.
+
+## 6. Anchors identify blocks, not point numbers
+
+- **Date:** 2026-12-28
+- **Decision:** `block_id` for laws is the paragraph anchor from the official HTML, such as `n6951`.
+- **Alternatives:** the point number or the full path.
+- **Why:** point numbers repeat. Subsection 2 of Section XX has two different points 71, 72 and 74, and subsection 10 has two points 62. In the checked revision all anchors are unique.
