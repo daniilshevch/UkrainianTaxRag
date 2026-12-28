@@ -57,3 +57,17 @@ Each entry records the decision, the alternatives and the reason for the choice.
 - **Decision:** a lost superscript is written as `39-1`, and only when the numbers do not look like a range, a rate or a product code.
 - **Alternatives:** joining every `N - N`; restoring real superscripts (`39¹`).
 - **Why:** joining everything would turn `2012 - 2015` or `0,1 - 1` into wrong values. `39-1` can be typed in a query, unlike `39¹`. Because no other characters change, the result can be compared with the source automatically.
+
+## 9. Amendments are recognized by the words before the law
+
+- **Date:** 2026-12-28
+- **Decision:** a law counts as an amendment only after "згідно із", "в редакції", "на підставі" or "внесених". The full note text is always kept, even when nothing is recognized in it.
+- **Alternatives:** treating every law number in a note as an amendment; keeping only the raw text.
+- **Why:** about 60 references only point to another law ("див. пункт 2 розділу II Закону № ..."). Counting them would give points a wrong last amendment date.
+
+## 10. An open note ends at the next opening brace
+
+- **Date:** 2026-12-28
+- **Decision:** a note without `}` continues into the following paragraphs only if the next brace closes it. Otherwise it ends with its own paragraph.
+- **Alternatives:** counting braces; treating every paragraph separately.
+- **Why:** one note in article 267 is never closed. Counting braces hides the rest of the code, including the single tax chapter. Three notes at the start of the code do span several paragraphs, so they cannot be read one paragraph at a time either.
