@@ -251,6 +251,7 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "pydantic-settings" },
+    { name = "python-dotenv" },
 ]
 
 [package.dev-dependencies]
@@ -260,7 +261,10 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "pydantic-settings", specifier = ">=2.16.4" }]
+requires-dist = [
+    { name = "pydantic-settings", specifier = ">=2.16.4" },
+    { name = "python-dotenv", specifier = ">=1.2.5" },
+]
 
 [package.metadata.requires-dev]
 dev = [
