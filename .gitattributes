@@ -1,0 +1,6 @@
+# Store text files with LF so Windows, Docker and Kaggle see the same bytes.
+* text=auto eol=lf
+
+*.pdf binary
+*.png binary
+*.parquet binary
