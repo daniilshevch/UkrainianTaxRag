@@ -31,11 +31,8 @@ class ParsedLaw:
 
 def parse_law(source: bytes) -> ParsedLaw:
     """Parse a law page from the Rada API."""
-    document = html.document_fromstring(
-        source, parser=html.HTMLParser(encoding="utf-8", huge_tree=True)
-    )
-    doc_id = _meta(document, "Nreg")
-    revision_date = parsedate_to_datetime(_meta(document, "DocumentDate")).date()
+    document = _read_document(source)
+    doc_id, revision_date = _read_metadata(document)
     blocks = build_blocks(
         separate_notes(read_paragraphs(source)),
         doc_id=doc_id,
@@ -44,6 +41,11 @@ def parse_law(source: bytes) -> ParsedLaw:
     )
     check_nothing_lost(document.get_element_by_id("article").text_content(), blocks)
     return ParsedLaw(doc_id, revision_date, blocks)
+
+
+def read_metadata(source: bytes) -> tuple[str, date]:
+    """Return the document number and the revision date of a law page."""
+    return _read_metadata(_read_document(source))
 
 
 def check_nothing_lost(source_text: str, blocks: Iterable[Block]) -> None:
@@ -68,6 +70,18 @@ def _count_characters(texts: Iterable[str]) -> Counter[str]:
     for text in texts:
         counts.update(re.sub(r"[\s|]+", "", text))
     return counts
+
+
+def _read_document(source: bytes) -> html.HtmlElement:
+    parser = html.HTMLParser(encoding="utf-8", huge_tree=True)
+    return html.document_fromstring(source, parser=parser)
+
+
+def _read_metadata(document: html.HtmlElement) -> tuple[str, date]:
+    return (
+        _meta(document, "Nreg"),
+        parsedate_to_datetime(_meta(document, "DocumentDate")).date(),
+    )
 
 
 def _meta(document: html.HtmlElement, name: str) -> str:

@@ -92,3 +92,11 @@ Each entry records the decision, the alternatives and the reason for the choice.
 - **Decision:** after parsing, all characters of the source document are compared with the characters in blocks and notes. Any difference stops the command, and no file is written.
 - **Alternatives:** checking once by hand; comparing only the number of articles.
 - **Why:** silent loss is the most dangerous parser error: an early version hid everything after article 267 without failing. The check runs on every law and revision, including those we have not seen yet. It does not check order or levels; tests and the report cover those.
+
+## 14. Laws are downloaded by the day they are in force
+
+- **Date:** 2026-12-28
+- **Decision:** the downloader reads the document card, finds the revision in force on the requested day and saves it as `<number>_<revision date>.html`. Cached revisions are never requested again. The pause between requests is always 6 seconds, and a refused request is not retried.
+- **Alternatives:** always downloading the current text; requiring an exact revision date; a faster rate at night, which the API allows.
+- **Why:** the Tax Code changes on 2027-01-01, and answers must match a date. The user knows the day, not the list of 250 revisions. The page is saved only if its own number and date match the request, so an error page cannot enter the cache.
+- **Implementation note:** the standard `urllib` is enough for two requests per law and adds no dependency.
