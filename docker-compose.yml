@@ -1,0 +1,25 @@
+services:
+  postgres:
+    image: pgvector/pgvector:1.0.0-pg17
+    environment:
+      # Development credentials. The port is open only to this machine.
+      POSTGRES_USER: tax_rag
+      POSTGRES_PASSWORD: tax_rag
+      POSTGRES_DB: tax_rag
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # Scripts here run once, when the data volume is empty.
+      - ./docker/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # During the first start a temporary server listens only on a Unix socket.
+      # Checking over TCP reports healthy only after the init scripts have finished.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "tax_rag", "-d", "tax_rag"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+
+volumes:
+  postgres_data:

@@ -22,3 +22,10 @@ Each entry records the decision, the alternatives and the reason for the choice.
 - **Decision:** `.env` is loaded into the process environment at startup, where LangChain integrations look for keys such as `OPENAI_API_KEY`.
 - **Alternatives:** a separate `Settings` field for each provider key.
 - **Why:** `pydantic-settings` reads `.env` only into its own object, so LangChain would not see the key. With `load_dotenv()`, switching providers needs no code change.
+
+## 4. Postgres image is pinned, tables come later
+
+- **Date:** 2026-12-28
+- **Decision:** use `pgvector/pgvector:1.0.0-pg17`. The init script only enables the `vector` extension; it creates no tables.
+- **Alternatives:** the floating `pg17` tag; Postgres 18; creating the schema now.
+- **Why:** a floating tag can change the pgvector version between two evaluation runs. Postgres 17 is mature and the project needs nothing from version 18. The table layout depends on the chunk format, which is defined in the chunking stage.
