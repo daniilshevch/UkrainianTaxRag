@@ -13,6 +13,7 @@ class Paragraph:
     anchor: str | None = None
     table: int | None = None  # Index of the table within the document
     row: int | None = None  # Index of the row within the table
+    cell: int | None = None  # Index of the cell within the row
 
 
 def read_paragraphs(source: bytes) -> list[Paragraph]:
@@ -27,10 +28,11 @@ def read_paragraphs(source: bytes) -> list[Paragraph]:
         raise ValueError('No <div id="article">: this is not a law page from the Rada API')
     article = containers[0]
 
-    rows = {
-        row: (table_index, row_index)
+    cells = {
+        cell: (table_index, row_index, cell_index)
         for table_index, table in enumerate(article.iter("table"))
         for row_index, row in enumerate(table.iter("tr"))
+        for cell_index, cell in enumerate(row.iter("td", "th"))
     }
 
     paragraphs = []
@@ -41,7 +43,7 @@ def read_paragraphs(source: bytes) -> list[Paragraph]:
         text = normalize_text("".join(element.itertext()))
         if not text:
             continue
-        table, row = rows.get(next(element.iterancestors("tr"), None), (None, None))
+        position = cells.get(next(element.iterancestors("td", "th"), None), (None, None, None))
         anchor = next(iter(element.xpath(".//a/@name")), None)
-        paragraphs.append(Paragraph(text, str(anchor) if anchor else None, table, row))
+        paragraphs.append(Paragraph(text, str(anchor) if anchor else None, *position))
     return paragraphs

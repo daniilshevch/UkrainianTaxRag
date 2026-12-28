@@ -11,6 +11,7 @@ _INDEX = re.compile(
     r"(?<![\d,])(?<!\d )(?<!понад )(?P<left>\d+(?:\.\d+)*) - (?P<right>\d{1,2})(?!\d)(?!,\d)",
     re.IGNORECASE,
 )
+_ROMAN_INDEX = re.compile(r"\b([IVXLC]+) - (\d{1,2})\b")  # "Розділ XVIII - 1"
 # "54.3.1 - 54.3.6": both sides are full point numbers with the same first part.
 _POINT_RANGE_END = re.compile(r"\d+\.\d")
 
@@ -38,4 +39,5 @@ def normalize_text(text: str) -> str:
     text = " ".join(text.split())
     text = _SPLIT_WORD.sub(lambda m: m[0].rstrip(), text)
     text = _INDEX.sub(_join_index, text)
+    text = _ROMAN_INDEX.sub(r"\1-\2", text)
     return _SPACE_BEFORE_PUNCTUATION.sub("", text)

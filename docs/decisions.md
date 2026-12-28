@@ -71,3 +71,17 @@ Each entry records the decision, the alternatives and the reason for the choice.
 - **Decision:** a note without `}` continues into the following paragraphs only if the next brace closes it. Otherwise it ends with its own paragraph.
 - **Alternatives:** counting braces; treating every paragraph separately.
 - **Why:** one note in article 267 is never closed. Counting braces hides the rest of the code, including the single tax chapter. Three notes at the start of the code do span several paragraphs, so they cannot be read one paragraph at a time either.
+
+## 11. A stack of open levels defines the position of a paragraph
+
+- **Date:** 2026-12-28
+- **Decision:** paragraphs are read in order, and each new number closes the levels it does not belong to.
+- **Alternatives:** deriving the position from the number alone.
+- **Why:** numbers are not enough. The military levy is point 16-1 of the transitional provisions, and its subpoints are numbered 1.1 to 1.17; point 29 also has a subpoint 1.1. Paragraphs without a number join the last open block, because the source does not show whether they continue a list item or the point above it.
+
+## 12. Notes belong to the level they name
+
+- **Date:** 2026-12-28
+- **Decision:** a note is attached to the point, article or section named in it. If that element no longer exists, the note goes to its parent. A block is `repealed` only when nothing but its number is left.
+- **Alternatives:** attaching every note to the paragraph before it.
+- **Why:** "{Стаття 39 із змінами ...}" stands after the last point of the article and would give that point a wrong amendment date. "Абзац другий пункту 291.3 виключено" removes one paragraph, not the whole point.

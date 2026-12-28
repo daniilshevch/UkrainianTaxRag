@@ -29,10 +29,10 @@ def test_reads_paragraphs_in_order_with_anchors_and_table_positions():
             "n13515",
         ),
         Paragraph("Законами № 2856-VI", "n69"),
-        Paragraph("Код", table=0, row=0),
-        Paragraph("Ставка", table=0, row=0),
-        Paragraph("2203", table=0, row=1),
-        Paragraph("Інша таблиця", table=1, row=0),
+        Paragraph("Код", table=0, row=0, cell=0),
+        Paragraph("Ставка", table=0, row=0, cell=1),
+        Paragraph("2203", table=0, row=1, cell=0),
+        Paragraph("Інша таблиця", table=1, row=0, cell=0),
         Paragraph("Президент України"),
     ]
 
