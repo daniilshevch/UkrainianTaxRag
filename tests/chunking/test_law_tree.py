@@ -1,5 +1,6 @@
 from tax_rag.chunking.chunks import Chunk, ChunkingConfig
 from tax_rag.chunking.law_tree import chunk_law
+from tax_rag.parsing.blocks import Block
 from tax_rag.parsing.notes import separate_notes
 from tax_rag.parsing.rada_html import Paragraph
 from tax_rag.parsing.structure import build_blocks
@@ -154,3 +155,45 @@ def test_parts_of_a_table_repeat_its_header():
     for later in result[1:]:
         assert later.context.endswith("\nКод | Опис | Ставка\nодиниця | ставка")
     assert "\n".join(texts(result)) == "\n".join(["215.1. Пальне:", *rows])  # Rows never repeat
+
+
+def split_point(*lines: str) -> list[Chunk]:
+    """Chunk one long point, given line by line; only its first line has a number."""
+    block = Block(
+        doc_id="d", block_id="n1", text="\n".join(lines), path=("ПКУ", "п. 60"), point="60"
+    )
+    result = chunk_law([block], ChunkingConfig(max_chars=600, overlap_chars=0))
+    assert len(result) > 2
+    assert all(c.char_len <= 600 for c in result)
+    return result
+
+
+def filler(count: int, end: str) -> list[str]:
+    return [f"рядок {n} " + "слово " * 25 + f"кінець{end}" for n in range(count)]
+
+
+def test_every_part_repeats_the_line_before_a_quoted_wording():
+    date_line = "До 31 грудня 2020 року норми застосовуються в такій редакції:"
+    result = split_point(
+        "60. Діють з 2021 року.", date_line, '"64.5. Стара норма.', *filler(9, ".")
+    )
+    assert all(date_line in c.search_text for c in result)
+    assert all(c.context.endswith(f"60. Діють з 2021 року.\n{date_line}") for c in result[1:])
+
+
+def test_line_before_a_quoted_wording_is_not_repeated_after_the_quote():
+    date_line = "Норми застосовуються в такій редакції:"
+    result = split_point("60. Тема.", date_line, '"Стара норма".', *filler(9, "."))
+    assert all(date_line not in c.context for c in result)
+
+
+def test_parts_inside_a_list_repeat_the_phrase_before_it():
+    phrase = "Не вважаються роялті платежі, отримані:"
+    result = split_point("60. Роялті - це платіж.", phrase, *filler(9, ";"))
+    assert all(phrase in c.search_text for c in result)
+
+
+def test_phrase_before_a_list_is_not_repeated_after_the_list():
+    phrase = "Не вважаються роялті платежі, отримані:"
+    result = split_point("60. Роялті - це платіж.", phrase, "за програми.", *filler(9, "."))
+    assert all(phrase not in c.context for c in result)

@@ -69,14 +69,22 @@ class Block(Record):
         return max(reversed(amendments), key=lambda a: a.law_date, default=None)
 
 
-def write_blocks(blocks: Iterable[Block], path: Path) -> None:
-    """Save blocks as JSON Lines: one block per line, without empty fields."""
+def write_records(records: Iterable[Record], path: Path) -> None:
+    """Save records as JSON Lines: one record per line, without empty fields."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8", newline="\n") as file:
-        for block in blocks:
-            file.write(block.model_dump_json(exclude_defaults=True) + "\n")
+        for record in records:
+            file.write(record.model_dump_json(exclude_defaults=True) + "\n")
+
+
+def read_records[T: Record](record_type: type[T], path: Path) -> list[T]:
+    with path.open(encoding="utf-8") as file:
+        return [record_type.model_validate_json(line) for line in file]
+
+
+def write_blocks(blocks: Iterable[Block], path: Path) -> None:
+    write_records(blocks, path)
 
 
 def read_blocks(path: Path) -> list[Block]:
-    with path.open(encoding="utf-8") as file:
-        return [Block.model_validate_json(line) for line in file]
+    return read_records(Block, path)

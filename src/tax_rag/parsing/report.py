@@ -21,9 +21,9 @@ def summarize(blocks: Sequence[Block]) -> str:
         ("Amendments", amendments.total()),
         *((f"  {kind}", count) for kind, count in amendments.most_common()),
         ("Characters", sum(lengths)),
-        ("  median per block", _percentile(lengths, 50)),
-        ("  90th percentile", _percentile(lengths, 90)),
-        ("  99th percentile", _percentile(lengths, 99)),
+        ("  median per block", percentile(lengths, 50)),
+        ("  90th percentile", percentile(lengths, 90)),
+        ("  99th percentile", percentile(lengths, 99)),
         ("  longest", lengths[-1]),
     ]
     lines = [f"{name:<26}{value:>10,}" for name, value in counts]
@@ -43,7 +43,7 @@ def summarize(blocks: Sequence[Block]) -> str:
     return "\n".join(lines)
 
 
-def _percentile(ordered: Sequence[int], percent: int) -> int:
+def percentile(ordered: Sequence[int], percent: int) -> int:
     """The smallest value that is not less than `percent` % of all values."""
     rank = -(-len(ordered) * percent // 100)  # Rounded up
     return ordered[max(rank, 1) - 1]

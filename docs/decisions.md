@@ -134,15 +134,39 @@ Each entry records the decision, the alternatives and the reason for the choice.
 ## 19. Long blocks are split at natural borders
 
 - **Date:** 2026-12-29
-- **Decision:** a block over the limit is split at line ends, then at sentence ends, and only then between words. Every part is an exact piece of the block. A part repeats up to 200 characters of the previous one, but only whole sentences, except after a cut in the middle of a sentence. Later parts get the first line of the block in the context, and parts of a table get its header. Table rows are not repeated.
+- **Decision:** a block over the limit is split at line ends, then at sentence ends, and only then between words. Every part is an exact piece of the block. A part repeats up to 200 characters of the previous one, but only whole sentences, except after a cut in the middle of a sentence. Later parts get the introduction of the block in the context (decision 22), and parts of a table get its header. Table rows are not repeated.
 - **Alternatives:** a fixed window with a constant overlap; a ready splitter from LangChain; no overlap.
 - **Why:** a constant overlap starts parts in the middle of a sentence. In legal text the last sentence is often longer than the overlap, so most parts repeat nothing, and the topic line in the context connects them instead. Our own code keeps the parts verbatim and knows about tables.
-- **Known limits:** a sentence that ends with a word shorter than four letters is not recognized as an end, because such words are usually abbreviations. With a limit of 1000, 36 of 7588 chunks are longer than the limit (up to 1149), because the context of deeply nested points is long. With 2000 and 3000 there are none.
+- **Known limits:** a sentence that ends with a word shorter than four letters is not recognized as an end, because such words are usually abbreviations. With a limit of 1000, 38 of 7664 chunks are longer than the limit (up to 1149), because the context of deeply nested points is long. With 2000 and 3000 there are none.
+
+## 20. The chunking command fails if any text is lost
+
+- **Date:** 2026-12-29
+- **Decision:** before saving, the command checks that every block in force is covered, that every chunk text is verbatim, and that no repealed block is included. An introductory phrase may be only in the context. The file name contains the limits, so results of different settings never overwrite each other. Chunks are stored as JSON Lines; the database comes in the indexing stage.
+- **Alternatives:** check only in tests; write directly to Postgres.
+- **Why:** tests use small examples, while a real law may contain a case that nobody expected. The table depends on the embedding model, which is not chosen by experiments yet.
+
+## 21. Changes to other laws are left out of the chunks
+
+- **Date:** 2026-12-29
+- **Decision:** a point that starts with "Внести зміни до таких законодавчих актів" is left out with everything after it, until the next point by number or the end of the section. The parsed file still contains it, and the command prints how many blocks were left out.
+- **Alternatives:** keep everything; list the anchors by hand for each law.
+- **Why:** such a point quotes other laws, and their numbers look like points of this law. A citation of the Criminal Code would point to "Розділ VIII › п. 1" of the Social Contribution Law. A rule also works for the next revision, while a list of anchors could silently become outdated.
+- **Result:** in the Social Contribution Law, point 11 of Section VIII is left out: 97 blocks, 41 of 247 chunks. In the Tax Code nothing is left out. Section XIX was read in full: it repeals other laws but does not quote changes to them. A search for typical phrases ("викласти в ... редакції", "доповнити", "виключити" and others) found 72 of the 97 blocks of point 11, and no changes to other laws in the whole Tax Code.
+- **Kept on purpose:** 11 points of Subsection 10, Section XX (54 and 60-2 to 60-11) quote temporary or old wordings of the Tax Code itself. They are rules of this law and have correct paths.
+
+## 22. Every part of a split point repeats its introduction
+
+- **Date:** 2026-12-29
+- **Decision:** the context of each later part contains the lines without which its text could be misunderstood: the first line of the point; the line that introduces a quoted wording ("... в такій редакції:"), until the quote ends; and the phrase before a list, if the part starts inside this list. Subpoints get the same lines from their parent points.
+- **Alternatives:** only the first line, as before; a larger overlap; a special case for the affected points.
+- **Why:** points 60-3 and 60-5 of Subsection 10, Section XX quote rules that applied until 31 December 2020, and three parts had lost this date. The problem was wider: without "Не вважаються роялті платежі, отримані:" a list means the opposite. A phrase is not repeated after its list ends, because then it would mislead.
+- **Known limits:** the end of a list and of a quote is recognized by punctuation, so an unusual point may lose a phrase or keep it too long.
+- **Result:** the date is present in every part with limits of 1000, 2000 and 3000. The totals changed little: 3922 chunks in the Tax Code and 202 in the Social Contribution Law.
 
 ## Open questions
 
 - **Reranker input limit (reranking stage).** Many local rerankers accept only a few hundred to about a thousand tokens and may cut longer input without an error. A chunk of 2000 characters with its context may take roughly 600-800 tokens; this is an estimate. Before choosing a reranker, count the tokens of our chunks with its tokenizer, set the input length explicitly and, if needed, include the limit in the choice of chunk size.
 - **Level names in the Social Contribution Law (before the generation stage).** Lawyers call "1." in article 4 of law 2464-17 a part ("ч. 1 ст. 4"), but our path says "п. 1". Citations would look wrong, so labels must depend on the document.
-- **Quoted amendments in the Social Contribution Law (last step of the chunking stage).** Point 11 of Section VIII quotes changes to other laws. Their numbers 1, 2, 3 look like points of this law. Decide whether to leave them out of the index.
 - **Python build on the development machine (before the indexing stage).** The antivirus sets `SSLKEYLOGFILE` in every process, and the Python 3.12 build installed by `uv` crashes on any HTTPS request because of it. The python.org build of 3.14 works. The proposed fix is Python 3.12 from python.org; it is not installed or tested yet.
 - **Tax questions from ZIR (tax question stage).** The site returns 403 to scripts, so pages are saved by hand and only local files are parsed. The format of manually saved pages is not checked yet.

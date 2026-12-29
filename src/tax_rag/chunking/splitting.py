@@ -16,6 +16,10 @@ Span = tuple[int, int]
 
 
 def split_text(text: str, max_chars: int, overlap_chars: int) -> list[str]:
+    return [text[start:end] for start, end in split_spans(text, max_chars, overlap_chars)]
+
+
+def split_spans(text: str, max_chars: int, overlap_chars: int) -> list[Span]:
     """Split at line ends, inside a long line at sentence ends, and only then between words.
 
     The next part repeats up to `overlap_chars` from the end of the previous one, starting
@@ -36,7 +40,7 @@ def split_text(text: str, max_chars: int, overlap_chars: int) -> list[str]:
             start = _overlap_start(text, earliest, end, unit_start, starts)
         end = unit_end
     parts.append((start, end))
-    return [text[start:end] for start, end in parts]
+    return parts
 
 
 def _units(text: str, max_chars: int, overlap_chars: int) -> list[Span]:
