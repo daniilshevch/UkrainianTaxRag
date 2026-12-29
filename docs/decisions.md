@@ -197,9 +197,19 @@ Each entry records the decision, the alternatives and the reason for the choice.
 - **Result:** all 234 correct answers that are verbatim on the right page are inside one chunk with limits of 1000, 2000 and 3000. This does not yet show that search will find these chunks.
 - **Known limits:** headings are not recognized, so the second chunk of a page does not know its section, such as "Побічна дія". To consider if evaluation shows a problem.
 
+## 27. BM25 searches whole words, without merging word forms
+
+- **Date:** 2026-12-29
+- **Decision:** `bm25s` with its usual parameters (`k1 = 1.5`, `b = 0.75`) searches the context and the text of a chunk. Numbers such as "291.4", "39-1" and "0,5" are single tokens. Documents and questions go through the same function, which also repairs mixed alphabets. "податок" and "податку" stay different words for now.
+- **Alternatives:** merge word forms from the start with a stemmer or a dictionary; the full-text search of Postgres, which is not BM25 and has no Ukrainian configuration.
+- **Why:** if word forms were merged at once, we would not know how much it helps. It will be a separate row in the results table of the evaluation stage.
+- **Result:** an index of 4,124 law chunks is built in 2 s, and a question takes less than 1 ms. For 1,717 of the 1,719 point numbers of the Tax Code, the query "п. <number>" finds the point in the top 5, for 1,651 of them in the first place.
+- **Known limits:** a chunk that mentions a point several times may rank above the point itself: for "п. 291.4" the point is only fourth. Everyday words such as "спрощенка" are not in the law, so BM25 cannot use them.
+
 ## Open questions
 
 - **Reranker input limit (reranking stage).** Many local rerankers accept only a few hundred to about a thousand tokens and may cut longer input without an error. A chunk of 2000 characters with its context may take roughly 600-800 tokens; this is an estimate. Before choosing a reranker, count the tokens of our chunks with its tokenizer, set the input length explicitly and, if needed, include the limit in the choice of chunk size.
 - **Level names in the Social Contribution Law (before the generation stage).** Lawyers call "1." in article 4 of law 2464-17 a part ("ч. 1 ст. 4"), but our path says "п. 1". Citations would look wrong, so labels must depend on the document.
-- **Python build on the development machine (before the indexing stage).** The antivirus sets `SSLKEYLOGFILE` in every process, and the Python 3.12 build installed by `uv` crashes on any HTTPS request because of it. The python.org build of 3.14 works. The proposed fix is Python 3.12 from python.org; it is not installed or tested yet.
+- **HTTPS on the development machine (before the embeddings step).** The antivirus replaces certificates with its own and sets `SSLKEYLOGFILE`, which crashes `ssl.create_default_context()` in the Python 3.12 build installed by `uv`. A context created directly, with certificates from Windows and full verification, connects to `api.openai.com`. The plan is the `truststore` library; it is not tested yet. Verification is never turned off, and the antivirus needs no exception.
 - **Tax questions from ZIR (tax question stage).** The site returns 403 to scripts, so pages are saved by hand and only local files are parsed. The format of manually saved pages is not checked yet.
+- **Direct lookup of points named in a question (after the reranking stage).** Chunks that refer to a point may rank above the point itself: BM25 puts point 291.4 only fourth for "п. 291.4". If RRF and the reranker do not fix this, recognize explicit numbers in a question ("п. 291.4", "ст. 296") with a regular expression and fetch the chunks by their metadata, without ranking.
