@@ -100,3 +100,29 @@ Each entry records the decision, the alternatives and the reason for the choice.
 - **Alternatives:** always downloading the current text; requiring an exact revision date; a faster rate at night, which the API allows.
 - **Why:** the Tax Code changes on 2027-01-01, and answers must match a date. The user knows the day, not the list of 250 revisions. The page is saved only if its own number and date match the request, so an error page cannot enter the cache.
 - **Implementation note:** the standard `urllib` is enough for two requests per law and adds no dependency.
+
+## 15. Chunk size is measured in characters
+
+- **Date:** 2026-12-29
+- **Decision:** the limit and the overlap are in characters. The starting values are 2000 and 200; the final ones are chosen by experiments in the retrieval evaluation stage.
+- **Alternatives:** tokens of a particular model.
+- **Why:** token counts depend on the tokenizer, so changing the embedding model would also change the chunks, and the comparison of models would not be fair.
+
+## 16. A chunk has separate texts for search and for quotes
+
+- **Date:** 2026-12-29
+- **Decision:** `context` holds the path, the article title and the introductory line. `text` holds only the wording of the law. Search uses both, quotes are checked only against `text`.
+- **Alternatives:** one text with the prefix inside.
+- **Why:** without the context, "2) 5 відсотків ..." cannot be found or understood. But the prefix is our own text, and a quote that contains it would not be verbatim. "Verbatim" means equal to the source except for whitespace, see decision 8.
+
+## 17. Chunk sizes are compared at an equal amount of context
+
+- **Date:** 2026-12-29
+- **Status:** a rule for the retrieval evaluation stage.
+- **Decision:** when chunk sizes are compared, each configuration returns its top chunks until they reach the same total size, about 8000 characters with context included. Recall is computed on that set. Recall@k with a fixed k is used only to compare methods on the same chunks.
+- **Alternatives:** Recall@k with the same k for all sizes.
+- **Why:** a larger chunk contains more points, so it finds the right one more often at the same k, but the model then receives more irrelevant text. A fixed k would reward size, not search quality.
+
+## Open questions
+
+- **Reranker input limit (reranking stage).** Many local rerankers accept only a few hundred to about a thousand tokens and may cut longer input without an error. A chunk of 2000 characters with its context may take roughly 600-800 tokens; this is an estimate. Before choosing a reranker, count the tokens of our chunks with its tokenizer, set the input length explicitly and, if needed, include the limit in the choice of chunk size.

@@ -8,7 +8,7 @@ from pathlib import Path
 from pydantic import BaseModel, ConfigDict, Field
 
 
-class _Record(BaseModel):
+class Record(BaseModel):
     # Parsers build records once; a misspelled field name must fail, not vanish.
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -20,7 +20,7 @@ class ChangeKind(StrEnum):
     REPEALED = "repealed"  # виключено
 
 
-class Amendment(_Record):
+class Amendment(Record):
     """One change made by one law."""
 
     kind: ChangeKind
@@ -28,14 +28,14 @@ class Amendment(_Record):
     law_date: date
 
 
-class Note(_Record):
+class Note(Record):
     """An editorial note `{...}`. The text is kept even if no amendment was recognized."""
 
     text: str = Field(min_length=1)
     amendments: tuple[Amendment, ...] = ()
 
 
-class Block(_Record):
+class Block(Record):
     """The smallest addressable piece of a document: a numbered point, a heading or a page part.
 
     Fields that do not apply to a document type stay None: a PDF page has no article,
