@@ -186,7 +186,7 @@ Each entry records the decision, the alternatives and the reason for the choice.
 - **Alternatives:** one block per page; one block per line; layout analysis with coordinates or a neural model.
 - **Why:** a page is too large for one block, and a line is a random piece of a sentence. The rule needs only text and no new dependency. Questions name the medicine or the sport, but most pages do not, so the title must go with every block. The page number is a part of the UNLP metric and must be exact.
 - **Result:** 41,321 lines became 16,044 blocks without losing text. Of the 234 correct answers found verbatim on the right page, 232 are inside one block.
-- **Known limits:** table cells are read as separate short blocks without their column headers: 4,711 blocks are shorter than 30 characters. The title is found by the words "ПРАВИЛА" and "ІНСТРУКЦІЯ"; another kind of document gets its first line.
+- **Known limits:** table cells are read as separate short blocks without their column headers: 4,711 blocks are shorter than 30 characters. The title is found by the words "ПРАВИЛА" and "ІНСТРУКЦІЯ"; another kind of document gets no title, because a wrong one would be repeated in every chunk.
 
 ## 26. PDF chunks are groups of paragraphs of one page
 

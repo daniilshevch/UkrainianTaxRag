@@ -63,6 +63,8 @@ def test_title_skips_the_approval_and_ends_before_the_content():
     assert find_title([page]) == "ІНСТРУКЦІЯ для застосування БАКЛОФЕН"
 
 
-def test_unknown_document_uses_its_first_line():
-    assert find_title(["", "Річний звіт\nЗміст"]) == "Річний звіт"
+def test_document_without_a_known_title_has_no_path():
+    pages = ["ЗАТВЕРДЖУЮ\nЗаступник Міністра"]
+    assert find_title(pages) == ""
+    assert build_blocks(pages, doc_id="a.pdf")[0].path == ()
     assert find_title([""]) == ""

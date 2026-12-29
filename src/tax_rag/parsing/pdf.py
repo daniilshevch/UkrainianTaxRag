@@ -70,11 +70,14 @@ def _line_width(pages: list[str]) -> int:
 
 
 def find_title(pages: list[str]) -> str:
-    """Return the title from the first page, or its first line if there is no known title."""
+    """Return the title from the first page, or nothing if it is not certain.
+
+    Every chunk repeats the title, so a wrong one ("ЗАТВЕРДЖУЮ") is worse than none.
+    """
     lines = next((page.split("\n") for page in pages if page), [])
     start = next((n for n, line in enumerate(lines) if _TITLE_START.match(line)), None)
     if start is None:
-        return lines[0] if lines else ""
+        return ""
     title = [lines[start]]
     for line in lines[start + 1 : start + _TITLE_LINES]:
         if line.endswith((":", ".")) or line[:1].isdigit():
