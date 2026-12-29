@@ -11,7 +11,12 @@ from tax_rag.parsing.blocks import Block
 
 
 def chunk_pages(blocks: Sequence[Block], config: ChunkingConfig) -> list[Chunk]:
-    """Return chunks in document order. All blocks must belong to one document."""
+    """Return chunks in document order. Documents are never merged."""
+    documents = groupby(blocks, key=lambda block: block.doc_id)
+    return [chunk for _, group in documents for chunk in _chunk_document(list(group), config)]
+
+
+def _chunk_document(blocks: Sequence[Block], config: ChunkingConfig) -> list[Chunk]:
     chunks: list[Chunk] = []
     texts = [block.text for block in blocks]
     start = 0

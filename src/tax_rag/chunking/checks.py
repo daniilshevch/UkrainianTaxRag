@@ -16,27 +16,29 @@ def check_chunks(blocks: Sequence[Block], chunks: Sequence[Chunk]) -> None:
 
     An introductory phrase may have no chunk of its own if it is in the context of others.
     """
-    by_id = {block.block_id: block for block in blocks}
+    # Block ids are unique only inside a document.
+    by_id = {(block.doc_id, block.block_id): block for block in blocks}
     if len({chunk.chunk_id for chunk in chunks}) != len(chunks):
         raise ChunkingError("Chunk ids are not unique")
 
-    parts: dict[str, list[str]] = defaultdict(list)
+    parts: dict[tuple[str, str], list[str]] = defaultdict(list)
     for chunk in chunks:
-        sources = [by_id[block_id] for block_id in chunk.block_ids]
+        sources = [by_id[chunk.doc_id, block_id] for block_id in chunk.block_ids]
         if any(block.repealed for block in sources):
             raise ChunkingError(f"{chunk.chunk_id} contains a repealed block")
         if len(sources) == 1:
-            parts[sources[0].block_id].append(chunk.text)
+            parts[chunk.doc_id, sources[0].block_id].append(chunk.text)
         elif chunk.text != "\n".join(block.text for block in sources):
             raise ChunkingError(f"{chunk.chunk_id} differs from its blocks")
         else:
             for block in sources:
-                parts[block.block_id].append(block.text)
+                parts[chunk.doc_id, block.block_id].append(block.text)
 
     contexts = "\n".join(chunk.context for chunk in chunks)
     for block in blocks:
-        if block.block_id in parts:
-            _check_parts(block, parts[block.block_id])
+        key = (block.doc_id, block.block_id)
+        if key in parts:
+            _check_parts(block, parts[key])
         elif has_content(block) and block.text not in contexts:
             raise ChunkingError(f"{block.block_id} ({' › '.join(block.path)}) is in no chunk")
 
