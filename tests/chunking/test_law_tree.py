@@ -1,5 +1,5 @@
 from tax_rag.chunking.chunks import Chunk, ChunkingConfig
-from tax_rag.chunking.law_tree import INTRO_CHARS, chunk_law
+from tax_rag.chunking.law_tree import chunk_law
 from tax_rag.parsing.notes import separate_notes
 from tax_rag.parsing.rada_html import Paragraph
 from tax_rag.parsing.structure import build_blocks
@@ -76,8 +76,9 @@ def test_nested_items_get_all_introductions():
 def test_introduction_alone_is_not_a_chunk():
     long_item = "1) " + "слово " * 100
     result = chunk(*HEADINGS, LIST[0], long_item, max_chars=300)
-    assert texts(result) == [long_item.strip()]
-    assert LIST[0] in result[0].context
+    assert LIST[0] not in texts(result)
+    assert result[0].text.startswith("1) слово")
+    assert all(LIST[0] in c.context for c in result)
 
 
 def test_full_sentence_above_a_list_keeps_its_own_chunk():
@@ -88,11 +89,11 @@ def test_full_sentence_above_a_list_keeps_its_own_chunk():
 
 def test_long_introduction_is_shortened_in_the_context():
     intro = "291.4. Початок " + "слово " * 200 + "за таких умов:"
-    result = chunk(*HEADINGS, intro, "1) " + "слово " * 300, max_chars=1000)
+    result = chunk(*HEADINGS, intro, "1) " + "слово " * 250, max_chars=2000)
     line = result[-1].context.split("\n")[-1]
     assert line.startswith("291.4. Початок")
     assert line.endswith("за таких умов:")
-    assert len(line) <= INTRO_CHARS + 3
+    assert len(line) <= ChunkingConfig(max_chars=2000).intro_chars + 3
     assert result[0].text == intro  # The full wording is still available
 
 
@@ -122,6 +123,34 @@ def test_repeated_point_numbers_make_separate_chunks():
     assert len({c.chunk_id for c in result}) == 2
 
 
-def test_block_longer_than_the_limit_is_not_lost():
-    long_point = "291.1. " + "слово " * 100 + "кінець."
-    assert texts(chunk(*HEADINGS, long_point, max_chars=100)) == [long_point]
+def test_long_block_is_split_into_parts_with_its_topic():
+    lines = ["291.1. Звільняються доходи:", *("слово " * 30 + f"{n}." for n in range(6))]
+    paragraphs = [Paragraph(text, f"n{i}") for i, text in enumerate([*HEADINGS, *lines])]
+    blocks = build_blocks(separate_notes(paragraphs), doc_id="2755-17", title="ПКУ")
+    result = chunk_law(blocks, ChunkingConfig(max_chars=700, overlap_chars=0))
+    assert len(result) > 1
+    assert [c.chunk_id[-2:] for c in result] == [f".{n}" for n in range(len(result))]
+    assert all(c.char_len <= 700 for c in result)
+    assert "\n".join(texts(result)) == "\n".join(lines)
+    assert lines[0] not in result[0].context
+    assert all(c.context.endswith("\n" + lines[0]) for c in result[1:])
+
+
+def test_parts_of_a_table_repeat_its_header():
+    rows = [
+        "Код | Опис | Ставка",
+        "одиниця | ставка",
+        *(f"{n} | пальне | 35{n}" for n in range(40)),
+    ]
+    cells = [
+        Paragraph(cell, None, 0, r, c)
+        for r, row in enumerate(rows)
+        for c, cell in enumerate(row.split(" | "))
+    ]
+    paragraphs = [Paragraph("Стаття 215. Ставки", "a"), Paragraph("215.1. Пальне:", "b"), *cells]
+    blocks = build_blocks(separate_notes(paragraphs), doc_id="2755-17", title="ПКУ")
+    result = chunk_law(blocks, ChunkingConfig(max_chars=400, overlap_chars=100))
+    assert len(result) > 1
+    for later in result[1:]:
+        assert later.context.endswith("\nКод | Опис | Ставка\nодиниця | ставка")
+    assert "\n".join(texts(result)) == "\n".join(["215.1. Пальне:", *rows])  # Rows never repeat

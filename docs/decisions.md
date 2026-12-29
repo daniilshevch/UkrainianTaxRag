@@ -126,10 +126,18 @@ Each entry records the decision, the alternatives and the reason for the choice.
 ## 18. Chunks follow the tree of points
 
 - **Date:** 2026-12-29
-- **Decision:** a point stays whole if it fits into the limit with all its subpoints. Otherwise it is divided between subpoints, and small neighbours inside the same point are packed together. The limit covers the context too. Chunks repeat the introductory lines of their parent points; a line longer than 300 characters is cut in the middle. An introductory phrase alone does not become a chunk.
+- **Decision:** a point stays whole if it fits into the limit with all its subpoints. Otherwise it is divided between subpoints, and small neighbours inside the same point are packed together. The limit covers the context too. Chunks repeat the introductory lines of their parent points; a line longer than 15% of the limit (300 characters for 2000) is cut in the middle. An introductory phrase alone does not become a chunk.
 - **Alternatives:** one chunk per block; one chunk per point; windows of a fixed size; merging neighbouring points.
 - **Why:** in the Tax Code, 2483 blocks are shorter than 200 characters, while whole points reach 197,000. Fixed windows cut points in random places and make exact citations impossible. Merging points would blur which one is cited.
 - **To check in evaluation:** packing puts several unrelated definitions of article 14 into one chunk, which may weaken vector search for a single term.
+
+## 19. Long blocks are split at natural borders
+
+- **Date:** 2026-12-29
+- **Decision:** a block over the limit is split at line ends, then at sentence ends, and only then between words. Every part is an exact piece of the block. A part repeats up to 200 characters of the previous one, but only whole sentences, except after a cut in the middle of a sentence. Later parts get the first line of the block in the context, and parts of a table get its header. Table rows are not repeated.
+- **Alternatives:** a fixed window with a constant overlap; a ready splitter from LangChain; no overlap.
+- **Why:** a constant overlap starts parts in the middle of a sentence. In legal text the last sentence is often longer than the overlap, so most parts repeat nothing, and the topic line in the context connects them instead. Our own code keeps the parts verbatim and knows about tables.
+- **Known limits:** a sentence that ends with a word shorter than four letters is not recognized as an end, because such words are usually abbreviations. With a limit of 1000, 36 of 7588 chunks are longer than the limit (up to 1149), because the context of deeply nested points is long. With 2000 and 3000 there are none.
 
 ## Open questions
 

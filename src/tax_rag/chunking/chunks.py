@@ -23,6 +23,14 @@ class ChunkingConfig(Record):
         return self
 
     @property
+    def intro_chars(self) -> int:
+        """The longest line copied from a parent into the context.
+
+        It grows with the limit, otherwise small chunks would be mostly context.
+        """
+        return self.max_chars * 15 // 100
+
+    @property
     def name(self) -> str:
         """A short name for files and result tables: chunks of different configs never mix."""
         return f"tree-{self.max_chars}-{self.overlap_chars}"
