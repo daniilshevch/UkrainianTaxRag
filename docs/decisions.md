@@ -164,6 +164,21 @@ Each entry records the decision, the alternatives and the reason for the choice.
 - **Known limits:** the end of a list and of a quote is recognized by punctuation, so an unusual point may lose a phrase or keep it too long.
 - **Result:** the date is present in every part with limits of 1000, 2000 and 3000. The totals changed little: 3922 chunks in the Tax Code and 202 in the Social Contribution Law.
 
+## 23. `pypdfium2` reads PDF files
+
+- **Date:** 2026-12-29
+- **Decision:** use `pypdfium2`, the PDF engine of Chrome.
+- **Alternatives:** `pypdf`; Poppler as an external program; PyMuPDF.
+- **Why:** on the 41 UNLP files, `pypdfium2`, `pypdf` and Poppler find the correct answer verbatim on the right page equally often (233 of 461), and `pypdfium2` is about 8 times faster than `pypdf` (2.9 s and 24.6 s). Poppler must be installed separately, which is inconvenient on Kaggle. PyMuPDF was not tested: its AGPL license does not suit a public project under a permissive license.
+
+## 24. PDF text is repaired where search would fail
+
+- **Date:** 2026-12-29
+- **Decision:** the reader writes words with mixed Latin and Cyrillic letters in one alphabet, removes page numbers, restores words split by a hyphen at the line end, and replaces known characters of symbol fonts. Unlike the law parser (decision 8), it changes letters, but the text looks the same as on the page.
+- **Alternatives:** leave the text as it is; repair it only inside the search index.
+- **Why:** 984 words in the files mix the alphabets ("лiкування" with the Latin "i"), mostly in three documents. Keyword search cannot find them, and embeddings suffer too. In one of these documents, the average share of question words found on the right page grew from 0.48 to 0.61 (only 7 questions). Over all questions the change is small: 0.528 to 0.532.
+- **Known limits:** a hyphen is removed only if the document has the same word without it, so some split words keep a wrong hyphen. The questions also contain a few mixed words, so the search must repair the query in the same way.
+
 ## Open questions
 
 - **Reranker input limit (reranking stage).** Many local rerankers accept only a few hundred to about a thousand tokens and may cut longer input without an error. A chunk of 2000 characters with its context may take roughly 600-800 tokens; this is an estimate. Before choosing a reranker, count the tokens of our chunks with its tokenizer, set the input length explicitly and, if needed, include the limit in the choice of chunk size.

@@ -7,6 +7,7 @@ dependencies = [
     "lxml>=6.2.1",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
+    "pypdfium2>=5.16.1",
     "python-dotenv>=1.2.5",
 ]
 
