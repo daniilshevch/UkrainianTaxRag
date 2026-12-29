@@ -179,6 +179,15 @@ Each entry records the decision, the alternatives and the reason for the choice.
 - **Why:** 984 words in the files mix the alphabets ("лiкування" with the Latin "i"), mostly in three documents. Keyword search cannot find them, and embeddings suffer too. In one of these documents, the average share of question words found on the right page grew from 0.48 to 0.61 (only 7 questions). Over all questions the change is small: 0.528 to 0.532.
 - **Known limits:** a hyphen is removed only if the document has the same word without it, so some split words keep a wrong hyphen. The questions also contain a few mixed words, so the search must repair the query in the same way.
 
+## 25. A PDF block is one paragraph of one page
+
+- **Date:** 2026-12-29
+- **Decision:** lines are joined into a paragraph unless the line break was made on purpose: the first word of the next line would have fitted on the previous one, or a list item starts. The path of every block is the title from the first page, for example "ІНСТРУКЦІЯ ... РЕТАБОЛІЛ". A paragraph that continues on the next page makes two blocks.
+- **Alternatives:** one block per page; one block per line; layout analysis with coordinates or a neural model.
+- **Why:** a page is too large for one block, and a line is a random piece of a sentence. The rule needs only text and no new dependency. Questions name the medicine or the sport, but most pages do not, so the title must go with every block. The page number is a part of the UNLP metric and must be exact.
+- **Result:** 41,321 lines became 16,044 blocks without losing text. Of the 234 correct answers found verbatim on the right page, 232 are inside one block.
+- **Known limits:** table cells are read as separate short blocks without their column headers: 4,711 blocks are shorter than 30 characters. The title is found by the words "ПРАВИЛА" and "ІНСТРУКЦІЯ"; another kind of document gets its first line.
+
 ## Open questions
 
 - **Reranker input limit (reranking stage).** Many local rerankers accept only a few hundred to about a thousand tokens and may cut longer input without an error. A chunk of 2000 characters with its context may take roughly 600-800 tokens; this is an estimate. Before choosing a reranker, count the tokens of our chunks with its tokenizer, set the input length explicitly and, if needed, include the limit in the choice of chunk size.
