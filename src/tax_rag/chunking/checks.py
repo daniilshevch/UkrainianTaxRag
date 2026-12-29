@@ -43,6 +43,8 @@ def check_chunks(blocks: Sequence[Block], chunks: Sequence[Chunk]) -> None:
 
 def has_content(block: Block) -> bool:
     """Tell if the block must be searchable: not a heading, the preamble or repealed text."""
+    if block.page is not None:  # A PDF: headings are not separated from the text
+        return True
     in_article = block.article is not None and "\n" in block.text
     return not block.repealed and (block.point is not None or in_article)
 

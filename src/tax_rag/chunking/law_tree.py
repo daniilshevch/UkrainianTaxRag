@@ -6,17 +6,13 @@ block is split into overlapping parts. Different points are never merged, so a c
 always cites one point.
 """
 
-import re
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 
 from tax_rag.chunking.chunks import Chunk, ChunkingConfig
-from tax_rag.chunking.splitting import TABLE_CELL, split_spans
+from tax_rag.chunking.context import intro_lines, shorten
+from tax_rag.chunking.long_blocks import split_long
 from tax_rag.parsing.blocks import Block
-
-# "До 31 грудня 2020 року включно норми ... застосовуються в такій редакції:"
-_QUOTED_WORDING = re.compile(r"редакції:$")
-_QUOTE_END = re.compile(r"[\"»”][.;]?$")
 
 
 @dataclass(slots=True, eq=False)
@@ -48,7 +44,7 @@ def chunk_law(blocks: Sequence[Block], config: ChunkingConfig) -> list[Chunk]:
             if "\n" in block.text:  # An article without numbered points
                 chunks.append(_make_chunk([block], "", [], config))
     return [
-        part for chunk in chunks for part in _split_long(chunk, by_id[chunk.block_ids[0]], config)
+        part for chunk in chunks for part in split_long(chunk, by_id[chunk.block_ids[0]], config)
     ]
 
 
@@ -107,64 +103,13 @@ def _split(
         yield current
 
 
-def _split_long(chunk: Chunk, block: Block, config: ChunkingConfig) -> list[Chunk]:
-    """Split a chunk over the limit. Such a chunk always consists of one block."""
-    if chunk.char_len <= config.max_chars:
-        return [chunk]
-    header = _table_header(block.text, config.intro_chars)
-    room = config.max_chars - len(chunk.context) - 1
-    smallest_room = config.max_chars // 4  # A long context must still leave room for the text
-    while True:
-        room = max(room, smallest_room)
-        spans = split_spans(block.text, room, min(config.overlap_chars, room // 2))
-        parts = [
-            Chunk.from_blocks(
-                [block],
-                context=_part_context(chunk.context, block.text, start, header, config),
-                text=block.text[start:end],
-                part=number,
-            )
-            for number, (start, end) in enumerate(spans)
-        ]
-        excess = max(part.char_len for part in parts) - config.max_chars
-        if excess <= 0 or room == smallest_room:
-            return parts
-        room -= excess
-
-
-def _part_context(
-    context: str, text: str, start: int, table_header: str, config: ChunkingConfig
-) -> str:
-    """Add what the part needs from the text before it."""
-    if start == 0:
-        return context
-    lines_before = text[:start].split("\n")[:-1]
-    first_line = text.split("\n", 1)[0]
-    lines = [context, *_intro_lines(lines_before or [first_line], config.intro_chars)]
-    if TABLE_CELL in text[start:].split("\n", 1)[0]:
-        lines.append(table_header)
-    return "\n".join(lines)
-
-
-def _table_header(text: str, max_chars: int) -> str:
-    """Return the first row of the table, and the second one if it refines the columns.
-
-    A second row with fewer cells is usually a part of the header: "Ставка" is divided
-    into "одиниця виміру | ставка".
-    """
-    rows = [line for line in text.split("\n") if TABLE_CELL in line][:2]
-    if len(rows) == 2 and rows[1].count(TABLE_CELL) >= rows[0].count(TABLE_CELL):
-        rows.pop()
-    return "\n".join(_shorten(row, max_chars) for row in rows)
-
-
 def _make_chunk(
     blocks: list[Block], title: str, ancestors: list[Block], config: ChunkingConfig
 ) -> Chunk:
     chunk = Chunk.from_blocks(blocks, context="")
     limit = config.intro_chars
     intros = [_intro(block, limit) for block in ancestors]
-    lines = [" › ".join(chunk.path), _shorten(title, limit), *intros]
+    lines = [" › ".join(chunk.path), shorten(title, limit), *intros]
     return chunk.model_copy(update={"context": "\n".join(line for line in lines if line)})
 
 
@@ -178,27 +123,7 @@ def _nearest_title(path: tuple[str, ...], titles: dict[tuple[str, ...], str]) ->
 
 def _intro(block: Block, max_chars: int) -> str:
     """Return what a subpoint needs from its parent."""
-    return "\n".join(_intro_lines(block.text.split("\n"), max_chars))
-
-
-def _intro_lines(lines: list[str], max_chars: int) -> list[str]:
-    """Return the lines without which the text after `lines` could be misunderstood.
-
-    They are the first line, which names the topic; the line that introduces a quoted
-    wording, until the quote ends; and the phrase before a list, until the list ends.
-    """
-    wording = phrase = None
-    for number, line in enumerate(lines):
-        if _QUOTED_WORDING.search(line):
-            wording = number
-        elif _QUOTE_END.search(line):
-            wording = None
-        if line.endswith(":"):
-            phrase = number
-        elif not line.endswith((";", ",")):
-            phrase = None
-    needed = sorted({0, wording, phrase} - {None})
-    return [_shorten(lines[number], max_chars) for number in needed]
+    return "\n".join(intro_lines(block.text.split("\n"), max_chars))
 
 
 def _is_only_intro(block: Block, config: ChunkingConfig) -> bool:
@@ -208,12 +133,3 @@ def _is_only_intro(block: Block, config: ChunkingConfig) -> bool:
     "291.5. Не можуть бути платниками єдиного податку першої - третьої груп:".
     """
     return _intro(block, config.intro_chars) == block.text and not block.text.endswith((".", ";"))
-
-
-def _shorten(line: str, max_chars: int) -> str:
-    """Cut the middle of a long line: the start names the topic, the end introduces the list."""
-    if len(line) <= max_chars:
-        return line
-    head = line[: max_chars * 2 // 3].rsplit(" ", 1)[0]
-    tail = line[-max_chars // 3 :].split(" ", 1)[-1]
-    return f"{head} … {tail}"

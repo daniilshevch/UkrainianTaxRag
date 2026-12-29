@@ -188,6 +188,15 @@ Each entry records the decision, the alternatives and the reason for the choice.
 - **Result:** 41,321 lines became 16,044 blocks without losing text. Of the 234 correct answers found verbatim on the right page, 232 are inside one block.
 - **Known limits:** table cells are read as separate short blocks without their column headers: 4,711 blocks are shorter than 30 characters. The title is found by the words "ПРАВИЛА" and "ІНСТРУКЦІЯ"; another kind of document gets its first line.
 
+## 26. PDF chunks are groups of paragraphs of one page
+
+- **Date:** 2026-12-29
+- **Decision:** neighbouring paragraphs of a page are packed into chunks up to the same limit as in laws. A page over the limit is divided evenly. The context has the title of the document, the phrase before a list that has not ended, and an unfinished sentence or heading from the end of the previous page. Long paragraphs are split by the same code as long points of a law.
+- **Alternatives:** chunks across pages; one chunk per page; filling each chunk to the limit; repeating whole paragraphs as an overlap.
+- **Why:** one page per chunk keeps the page number exact, and the context repairs most of the damage from this border. Filling to the limit leaves tiny chunks at the end of pages. Only the grouping is separate for PDF files; the limit, splitting, context rules and checks are shared, so UNLP tests the same method.
+- **Result:** all 234 correct answers that are verbatim on the right page are inside one chunk with limits of 1000, 2000 and 3000. This does not yet show that search will find these chunks.
+- **Known limits:** headings are not recognized, so the second chunk of a page does not know its section, such as "Побічна дія". To consider if evaluation shows a problem.
+
 ## Open questions
 
 - **Reranker input limit (reranking stage).** Many local rerankers accept only a few hundred to about a thousand tokens and may cut longer input without an error. A chunk of 2000 characters with its context may take roughly 600-800 tokens; this is an estimate. Before choosing a reranker, count the tokens of our chunks with its tokenizer, set the input length explicitly and, if needed, include the limit in the choice of chunk size.
