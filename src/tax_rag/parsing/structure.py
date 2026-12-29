@@ -40,7 +40,7 @@ _NUMBERED_ITEM = re.compile(rf"({_N}(?:\.{_N})*)\)")
 _LETTERED_ITEM = re.compile(r"([а-яґєіїae](?:-\d+)?)\)")
 _LATIN_TO_CYRILLIC = str.maketrans("ae", "ае")
 
-_REPEALED = re.compile(r"виключен[оаі]|втрати\w+ чинність")
+_REPEALED = re.compile(r"виключен[оаі]|втрати\w+ чинність", re.IGNORECASE)
 
 # "Підпункт 1 пункту 291.4 статті 291", "Підпункт "б" ...", "Розділ XIV"
 _NOTE_TARGET = re.compile(

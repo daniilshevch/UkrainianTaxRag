@@ -123,6 +123,18 @@ Each entry records the decision, the alternatives and the reason for the choice.
 - **Alternatives:** Recall@k with the same k for all sizes.
 - **Why:** a larger chunk contains more points, so it finds the right one more often at the same k, but the model then receives more irrelevant text. A fixed k would reward size, not search quality.
 
+## 18. Chunks follow the tree of points
+
+- **Date:** 2026-12-29
+- **Decision:** a point stays whole if it fits into the limit with all its subpoints. Otherwise it is divided between subpoints, and small neighbours inside the same point are packed together. The limit covers the context too. Chunks repeat the introductory lines of their parent points; a line longer than 300 characters is cut in the middle. An introductory phrase alone does not become a chunk.
+- **Alternatives:** one chunk per block; one chunk per point; windows of a fixed size; merging neighbouring points.
+- **Why:** in the Tax Code, 2483 blocks are shorter than 200 characters, while whole points reach 197,000. Fixed windows cut points in random places and make exact citations impossible. Merging points would blur which one is cited.
+- **To check in evaluation:** packing puts several unrelated definitions of article 14 into one chunk, which may weaken vector search for a single term.
+
 ## Open questions
 
 - **Reranker input limit (reranking stage).** Many local rerankers accept only a few hundred to about a thousand tokens and may cut longer input without an error. A chunk of 2000 characters with its context may take roughly 600-800 tokens; this is an estimate. Before choosing a reranker, count the tokens of our chunks with its tokenizer, set the input length explicitly and, if needed, include the limit in the choice of chunk size.
+- **Level names in the Social Contribution Law (before the generation stage).** Lawyers call "1." in article 4 of law 2464-17 a part ("ч. 1 ст. 4"), but our path says "п. 1". Citations would look wrong, so labels must depend on the document.
+- **Quoted amendments in the Social Contribution Law (last step of the chunking stage).** Point 11 of Section VIII quotes changes to other laws. Their numbers 1, 2, 3 look like points of this law. Decide whether to leave them out of the index.
+- **Python build on the development machine (before the indexing stage).** The antivirus sets `SSLKEYLOGFILE` in every process, and the Python 3.12 build installed by `uv` crashes on any HTTPS request because of it. The python.org build of 3.14 works. The proposed fix is Python 3.12 from python.org; it is not installed or tested yet.
+- **Tax questions from ZIR (tax question stage).** The site returns 403 to scripts, so pages are saved by hand and only local files are parsed. The format of manually saved pages is not checked yet.
