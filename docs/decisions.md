@@ -215,6 +215,15 @@ Each entry records the decision, the alternatives and the reason for the choice.
 - **Result:** on random vectors of size 1536, a search takes about 2 ms for 5,716 chunks (all chunks we have now) and 16 ms for 50,000. Creating the vector of the question is not included.
 - **Safety:** a zero or broken vector, a different vector size or a different number of chunks is an error. Two models with the same vector size cannot be told apart here, so the name of the model must be stored with the vectors (embeddings step).
 
+## 29. Hybrid search joins ranks, not scores
+
+- **Date:** 2026-12-29
+- **Decision:** Reciprocal Rank Fusion with the standard constant 60. Each search gives 50 candidates, and both have the same weight. For equal scores, the chunk that comes first in the first list wins.
+- **Alternatives:** a weighted sum of scores; a different weight for each search; a ready retriever from LangChain.
+- **Why:** BM25 scores have no upper limit, and the cosine similarity is at most 1, so a sum needs normalization and a weight to tune. RRF needs neither. Our own code is short, and fusion is a subject of the experiments.
+- **Known limits:** RRF does not know how sure a search is: a first place with a weak match counts as much as a perfect one. The values 60 and 50 are starting points, to be checked on the development questions in the evaluation stage.
+- **Result:** checked only on made-up lists. Whether the hybrid is better than each search alone will be measured in the evaluation stage.
+
 ## Open questions
 
 - **Reranker input limit (reranking stage).** Many local rerankers accept only a few hundred to about a thousand tokens and may cut longer input without an error. A chunk of 2000 characters with its context may take roughly 600-800 tokens; this is an estimate. Before choosing a reranker, count the tokens of our chunks with its tokenizer, set the input length explicitly and, if needed, include the limit in the choice of chunk size.
