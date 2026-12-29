@@ -206,6 +206,15 @@ Each entry records the decision, the alternatives and the reason for the choice.
 - **Result:** an index of 4,124 law chunks is built in 2 s, and a question takes less than 1 ms. For 1,717 of the 1,719 point numbers of the Tax Code, the query "п. <number>" finds the point in the top 5, for 1,651 of them in the first place.
 - **Known limits:** a chunk that mentions a point several times may rank above the point itself: for "п. 291.4" the point is only fourth. Everyday words such as "спрощенка" are not in the law, so BM25 cannot use them.
 
+## 28. Exact vector search is the reference
+
+- **Date:** 2026-12-29
+- **Decision:** the in-memory store compares the question with every chunk by cosine similarity. It has the same interface as the future pgvector store. A store holds one collection of chunks with vectors of one model, and the collection is chosen when the store is created.
+- **Alternatives:** start with an approximate index (HNSW); pass filters by document and revision to every search.
+- **Why:** exact search never misses the nearest chunk, so pgvector and HNSW can be checked against it. BM25 depends on the whole collection and cannot be filtered later without changing its scores, so choosing the collection in advance keeps both parts of the hybrid search on the same chunks.
+- **Result:** on random vectors of size 1536, a search takes about 2 ms for 5,716 chunks (all chunks we have now) and 16 ms for 50,000. Creating the vector of the question is not included.
+- **Safety:** a zero or broken vector, a different vector size or a different number of chunks is an error. Two models with the same vector size cannot be told apart here, so the name of the model must be stored with the vectors (embeddings step).
+
 ## Open questions
 
 - **Reranker input limit (reranking stage).** Many local rerankers accept only a few hundred to about a thousand tokens and may cut longer input without an error. A chunk of 2000 characters with its context may take roughly 600-800 tokens; this is an estimate. Before choosing a reranker, count the tokens of our chunks with its tokenizer, set the input length explicitly and, if needed, include the limit in the choice of chunk size.
