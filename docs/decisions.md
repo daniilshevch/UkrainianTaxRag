@@ -242,6 +242,31 @@ Each entry records the decision, the alternatives and the reason for the choice.
 - **Why:** there were two separate problems. The antivirus replaces certificates with its own, and libraries with their own certificate list reject them. It also sets `SSLKEYLOGFILE`, which crashed `ssl.create_default_context()` in the 3.12.12 build, and `langchain_openai` calls this function on import. The newer build does not crash.
 - **Result:** the real client connects, and sites with a wrong or self-signed certificate are still rejected.
 
+## 32. One table for chunks, and a table of vectors for each model
+
+- **Date:** 2026-12-30
+- **Decision:** `chunks` keeps each chunk as JSON with its collection and position; `vectors_<model>` keeps its vector. A collection is one chunk file: a document revision cut with one configuration. A search is limited to the chosen collections. New libraries: `psycopg` (the PostgreSQL driver) and `pgvector` (passes vectors to it).
+- **Alternatives:** one table with a column per model; a separate column for each metadata field; the ready vector store of LangChain.
+- **Why:** vectors of different models have different sizes, and a new model must not touch the old vectors. Choosing the collection already filters by document and revision, so separate columns are not needed yet. If the chunks of a collection change, the old vectors of all models are deleted with them, and a search that needs them fails with a clear message.
+- **Lesson:** the first query took 61 ms, because PostgreSQL prepared the text of all 4,124 chunks before sorting. Choosing the nearest first and reading only their texts takes 18 ms.
+
+## 33. Exact search in PostgreSQL, without an HNSW index
+
+- **Date:** 2026-12-30
+- **Decision:** no index. PostgreSQL compares the question with every vector.
+- **Alternatives:** HNSW, which was the first plan; IVFFlat, not tested.
+- **Why:** HNSW saves about 15 ms, while the request that turns a question into a vector took 130-600 ms in a few trials. The user would not notice the difference, and an index has to be built, tuned and checked for losses.
+- **Result:** 4,124 chunks of both laws, 200 questions, measured with `python -m tax_rag.store.hnsw_experiment`:
+
+| Search | recall@10 | Median | 95% are faster than |
+|---|---|---|---|
+| in memory, exact | 1.0000 | 1.0 ms | 1.2 ms |
+| pgvector, exact | 1.0000 | 17.6 ms | 22.8 ms |
+| pgvector, HNSW, `ef_search=40` | 0.9995 | 2.8 ms | 3.8 ms |
+| pgvector, HNSW, `ef_search=100` | 1.0000 | 3.5 ms | 4.9 ms |
+
+- **Known limits:** vectors of random chunks served as questions, and real questions may give HNSW a lower recall. HNSW lost almost nothing here, so speed and simplicity decide, not quality. The time of exact search grows with the number of chunks: with about ten times more, or many users at once, the experiment should be repeated.
+
 ## Open questions
 
 - **Reranker input limit (reranking stage).** Many local rerankers accept only a few hundred to about a thousand tokens and may cut longer input without an error. A chunk of 2000 characters with its context may take roughly 600-800 tokens; this is an estimate. With the tokenizer of `text-embedding-3-small`, the average chunk has 680 tokens and the largest 1,353. Before choosing a reranker, count the tokens of our chunks with its tokenizer, set the input length explicitly and, if needed, include the limit in the choice of chunk size.
