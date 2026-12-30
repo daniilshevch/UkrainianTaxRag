@@ -382,22 +382,25 @@ Each entry records the decision, the alternatives and the reason for the choice.
 
 - **Date:** 2026-12-30
 - **Decision:** the final UNLP run uses chunks of 1,000 characters with an overlap of 100. The laws stay at 2,000 until the tax questions show which size is better for them.
-- **Alternatives:** 2,000 with 200 and 3,000 with 300.
+- **Alternatives:** 500 with 50, 2,000 with 200 and 3,000 with 300.
 - **How it was measured:** `python -m tax_rag.evals.chunk_sizes`, 235 dev questions, hybrid with the settings of decision 39. The found chunks are taken in order while their total size, context included, stays within a budget (decision 17). "Page" needs a chunk of the right page. "Answer" also needs the correct answer in its text, and uses the 100 questions whose answer is on the page word for word.
 
 | Chunk size | Query | Page, 2,000 chars | Page, 4,000 | Page, 8,000 | Page, 16,000 | Answer, 8,000 |
 |---|---|---|---|---|---|---|
-| **1,000** | question | **0.770** | **0.872** | **0.902** | **0.953** | **0.980** |
+| 500 | question | 0.830 | 0.894 | 0.936 | 0.957 | 0.910 |
+| **1,000** | question | 0.770 | 0.872 | 0.902 | 0.953 | **0.980** |
 | 2,000 | question | 0.613 | 0.774 | 0.881 | 0.898 | 0.960 |
 | 3,000 | question | 0.336 | 0.664 | 0.817 | 0.889 | 0.890 |
-| **1,000** | with options | **0.804** | **0.860** | **0.923** | **0.949** | **0.970** |
+| 500 | with options | 0.868 | 0.902 | 0.945 | 0.966 | 0.990 |
+| **1,000** | with options | 0.804 | 0.860 | 0.923 | 0.949 | 0.970 |
 | 2,000 | with options | 0.651 | 0.787 | 0.860 | 0.923 | 0.930 |
 | 3,000 | with options | 0.366 | 0.702 | 0.826 | 0.894 | 0.910 |
 
 - **Change at 8,000 characters from 2,000 to 1,000, with 95% intervals:** page +0.021 (-0.009 to 0.055, may be an accident) with the question only and +0.064 (0.028 to 0.107) with options; answer +0.020 (0.000 to 0.049) and +0.040 (0.009 to 0.078). The size of 3,000 is worse than 1,000 in all four comparisons. BM25 and vector search alone show the same order of sizes; all numbers are in `results/chunk_sizes.jsonl`.
-- **Why smaller is better here:** the budget holds about 11 chunks of 1,000 but only 6 of 2,000, so more different places of the documents reach the model. The vector of a small chunk also describes one topic. At a fixed k of 5, the sizes look equal (0.877, 0.881 and 0.868), which shows why decision 17 was needed.
-- **Known limits:** 1,000 is the smallest size tested, so an even smaller one may be better. The questions are short and about one fact; a tax answer may need a whole point with its conditions, and small chunks would cut it. The fusion settings were chosen on chunks of 2,000, which could only favour that size.
-- **Cost:** 1,874,153 tokens, $0.0375. 4,167 chunks needed 3,246 new vectors, because some texts are the same in several sizes.
+- **Why not 500:** it was tested after the other sizes, with a rule written before the numbers were seen: it replaces 1,000 only if it finds the page more often in both modes and at least one of the changes is proven. It finds the page more often (+0.034 and +0.021), but neither change is proven (-0.011 to 0.073 and -0.004 to 0.040). With the question only, it loses the answer more often than 1,000: 0.910 against 0.980 (interval of the loss 0.010 to 0.143). The right page is found, but the answer is in another piece of it.
+- **Why smaller than 2,000 is better here:** the budget holds about 11 chunks of 1,000 but only 6 of 2,000, so more different places of the documents reach the model. The vector of a small chunk also describes one topic. At a fixed k of 5, the sizes look equal (0.877, 0.881 and 0.868), which shows why decision 17 was needed.
+- **Known limits:** sizes between 500 and 1,000 were not tested. The questions are short and about one fact; a tax answer may need a whole point with its conditions, and small chunks would cut it. The fusion settings were chosen on chunks of 2,000, which could only favour that size.
+- **Cost:** 1,000 and 3,000 took 1,874,153 tokens, $0.0375; 500 took 1,391,351 at most, $0.0278. Texts that are the same in several sizes were paid for once.
 
 ## Open questions
 
