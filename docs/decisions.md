@@ -197,7 +197,7 @@ Each entry records the decision, the alternatives and the reason for the choice.
 - **Result:** all 234 correct answers that are verbatim on the right page are inside one chunk with limits of 1000, 2000 and 3000. This does not yet show that search will find these chunks.
 - **Known limits:** headings are not recognized, so the second chunk of a page does not know its section, such as "Побічна дія". To consider if evaluation shows a problem.
 
-## 27. BM25 searches whole words, without merging word forms
+## 27. BM25 searches whole words, without merging word forms (changed by decision 38)
 
 - **Date:** 2026-12-29
 - **Decision:** `bm25s` with its usual parameters (`k1 = 1.5`, `b = 0.75`) searches the context and the text of a chunk. Numbers such as "291.4", "39-1" and "0,5" are single tokens. Documents and questions go through the same function, which also repairs mixed alphabets. "податок" and "податку" stay different words for now.
@@ -319,6 +319,36 @@ Each entry records the decision, the alternatives and the reason for the choice.
 - **What the bootstrap draws:** documents, not questions. Each of 10,000 samples takes 21 of the 21 dev documents with repetition, together with all their questions, and compares the two methods on the same questions.
 - **Checked:** recall@5 of BM25 and vector search was computed again by separate code, with the same values.
 - **Cost:** 36,075 tokens for the dev questions in both modes, $0.0007. The run saved in `results/` was repeated from a clean commit with the saved vectors, so it shows no cost.
+
+## 38. BM25 compares dictionary forms of words
+
+- **Date:** 2026-12-30
+- **Decision:** `pymorphy3` with its Ukrainian dictionary replaces each word with its dictionary form, in chunks and questions alike. Unknown words get the guess of the library. This replaces the choice of decision 27; the old way stays available for experiments (`words="forms"`).
+- **Alternatives:** six variants were compared on 235 dev questions with a one-off script, recall@5:
+
+| Words | BM25, question | Hybrid, question | BM25, with options | Hybrid, with options |
+|---|---|---|---|---|
+| as written | 0.664 | 0.791 | 0.770 | 0.838 |
+| **first dictionary form, unknown words guessed** | **0.826** | **0.843** | **0.826** | **0.851** |
+| first dictionary form, unknown words unchanged | 0.736 | 0.813 | 0.809 | 0.847 |
+| all possible dictionary forms, unknown words unchanged | 0.732 | 0.809 | 0.800 | 0.847 |
+| cut to 5 letters | 0.821 | 0.851 | 0.834 | 0.855 |
+| cut to 6 letters | 0.826 | 0.847 | 0.817 | 0.847 |
+
+- **Why the dictionary:** cutting words is as good on UNLP and needs no library, but it separates the main words of tax law: "внесок" and "внеску", "дохід" and "доходу", "група" and "групи". Their vowels change, and the dictionary joins them. This argument is based on examples; it will be measured on the tax questions.
+- **Unexpected:** guessing unknown words was expected to harm names of medicines, but it helps. The guess is often no real word, yet it is the same for different forms of a name.
+- **Result, all metrics:**
+
+| Search | recall@1 | recall@3 | recall@5 | recall@10 | recall@50 | MRR@10 | Document recall@5 |
+|---|---|---|---|---|---|---|---|
+| BM25, question | 0.557 | 0.749 | 0.826 | 0.864 | 0.949 | 0.663 | 0.962 |
+| hybrid, question | 0.617 | 0.796 | 0.843 | 0.889 | 0.983 | 0.713 | 0.975 |
+| BM25, with options | 0.600 | 0.757 | 0.826 | 0.872 | 0.962 | 0.694 | 0.957 |
+| hybrid, with options | 0.647 | 0.808 | 0.851 | 0.889 | 0.979 | 0.738 | 0.979 |
+
+- **Change of recall@5 with 95% intervals:** BM25 +0.162 (0.109 to 0.221) with the question only and +0.055 (0.008 to 0.096) with options; hybrid +0.051 (0.004 to 0.110) and +0.013 (-0.015 to 0.038, may be an accident).
+- **New picture:** the hybrid is now better than vector search (+0.077, 0.026 to 0.129), but its advantage over BM25 alone in recall@5 is not proven (+0.017, -0.026 to 0.059). By domain, the hybrid lost a little on sport (0.743 to 0.714) and gained on medicine (0.831 to 0.946), question only.
+- **Known limits:** a form that belongs to several words gets the first one, so "спрощенці" becomes "спрощенець". Such forms are 11% of the words in the UNLP files. Search by point number in the Tax Code did not change.
 
 ## Open questions
 

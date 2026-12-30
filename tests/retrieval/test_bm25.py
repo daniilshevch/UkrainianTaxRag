@@ -61,3 +61,9 @@ def test_wrong_arguments_are_rejected():
         BM25Retriever([])
     with pytest.raises(ValueError, match="positive"):
         BM25Retriever([chunk(1, "текст")]).search("текст", k=0)
+
+
+def test_other_forms_of_a_word_are_found():
+    chunks = [chunk(1, "сплата податку"), chunk(2, "тривалість гри")]
+    assert ids(BM25Retriever(chunks).search("податки", k=5)) == ["doc#1"]
+    assert BM25Retriever(chunks, words="forms").search("податки", k=5) == []

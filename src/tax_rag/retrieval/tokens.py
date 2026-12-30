@@ -22,8 +22,7 @@ def tokenize(text: str) -> list[str]:
     """Return lowercase words and numbers.
 
     Documents and questions must go through this same function: a word that is written
-    differently on one side is never found. Word forms are not merged: "податок" and
-    "податку" are different tokens.
+    differently on one side is never found. Word forms are merged in `lemmas.py`.
     """
     tokens = []
     for line in text.splitlines():  # Numbers of different lines must not be joined

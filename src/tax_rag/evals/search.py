@@ -30,7 +30,12 @@ from tax_rag.store.memory import MemoryStore
 
 DEPTH = 50  # Results of each search that are looked at, and candidates for the fusion
 RRF_K = 60
-COMPARISONS = (("bm25", "dense"), ("bm25", "hybrid"), ("dense", "hybrid"))
+COMPARISONS = (
+    ("bm25 forms", "bm25"),
+    ("hybrid forms", "hybrid"),
+    ("bm25", "hybrid"),
+    ("dense", "hybrid"),
+)
 
 
 def measure(questions: Sequence[UnlpQuestion], results: Sequence[Sequence[SearchResult]]) -> dict:
@@ -85,11 +90,14 @@ def main(argv: list[str] | None = None) -> None:
 
     chunks = read_records(Chunk, args.chunks)
     vectors = load_vectors(folder / f"{args.chunks.stem}.parquet", chunks, model)
-    bm25, dense = BM25Retriever(chunks), DenseRetriever(saved, MemoryStore(chunks, vectors))
-    retrievers = {"bm25": bm25, "dense": dense}
+    bm25, forms = BM25Retriever(chunks), BM25Retriever(chunks, words="forms")
+    dense = DenseRetriever(saved, MemoryStore(chunks, vectors))
+    retrievers = {"bm25 forms": forms, "bm25": bm25, "dense": dense}
     settings_of = {
+        "bm25 forms": forms.config,
         "bm25": bm25.config,
         "dense": {"embeddings": model},
+        "hybrid forms": {**forms.config, "embeddings": model, "rrf_k": RRF_K},
         "hybrid": {**bm25.config, "embeddings": model, "rrf_k": RRF_K},
     }
     common = {
@@ -102,9 +110,9 @@ def main(argv: list[str] | None = None) -> None:
     runs = []
     for query, texts in queries.items():
         results = {name: [r.search(t, DEPTH) for t in texts] for name, r in retrievers.items()}
-        results["hybrid"] = [
-            fuse(lists, DEPTH, rrf_k=RRF_K) for lists in zip(*results.values(), strict=True)
-        ]
+        for hybrid, keywords in (("hybrid forms", "bm25 forms"), ("hybrid", "bm25")):
+            pairs = zip(results[keywords], results["dense"], strict=True)
+            results[hybrid] = [fuse(pair, DEPTH, rrf_k=RRF_K) for pair in pairs]
         measured = {method: measure(questions, found) for method, found in results.items()}
         new_runs = [
             {

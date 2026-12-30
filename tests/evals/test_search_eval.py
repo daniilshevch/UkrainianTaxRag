@@ -49,11 +49,12 @@ def test_run_is_saved_with_its_settings_and_without_texts(embedder, tmp_path, ca
     command.main(["chunks.jsonl", "--questions", "q.csv", "--pay"])
     text = (tmp_path / "results/search.jsonl").read_text(encoding="utf-8")
     runs = [json.loads(line) for line in text.splitlines()]
-    assert [run["config"]["method"] for run in runs] == ["bm25", "dense", "hybrid"] * 2
+    methods = ["bm25 forms", "bm25", "dense", "hybrid forms", "hybrid"]
+    assert [run["config"]["method"] for run in runs] == methods * 2
     assert all(run["metrics"]["recall@1"] == 1 for run in runs)
-    assert runs[2]["config"]["rrf_k"] == 60
+    assert runs[4]["config"]["rrf_k"] == 60
     assert {run["config"]["query"] for run in runs} == {"question", "question + options"}
-    assert [run.get("cost_usd", 0) > 0 for run in runs] == [True] + [False] * 5
+    assert [run.get("cost_usd", 0) > 0 for run in runs] == [True] + [False] * 9
     # The questions have no license, so nothing from them may reach the repository.
     assert "?" not in text and ".pdf" not in text
     assert "| hybrid | 1.000" in capsys.readouterr().out

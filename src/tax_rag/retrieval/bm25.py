@@ -9,11 +9,13 @@ The score of a chunk is a sum over the words of the question:
 """
 
 from collections.abc import Sequence
+from typing import Literal
 
 import bm25s
 import numpy as np
 
 from tax_rag.chunking.chunks import Chunk
+from tax_rag.retrieval.lemmas import lemmatize
 from tax_rag.retrieval.results import SearchResult, make_results
 from tax_rag.retrieval.tokens import tokenize
 
@@ -24,19 +26,28 @@ class BM25Retriever:
     Word statistics depend on all chunks, so different collections need separate indexes.
     """
 
-    def __init__(self, chunks: Sequence[Chunk], *, k1: float = 1.5, b: float = 0.75) -> None:
+    def __init__(
+        self,
+        chunks: Sequence[Chunk],
+        *,
+        k1: float = 1.5,
+        b: float = 0.75,
+        words: Literal["lemmas", "forms"] = "lemmas",
+    ) -> None:
+        """`words="forms"` compares words as they are written, for experiments."""
         if not chunks:
             raise ValueError("BM25 needs at least one chunk")
         self._chunks = list(chunks)
-        self.config = {"k1": k1, "b": b}  # Saved with evaluation results
+        self.config = {"k1": k1, "b": b, "words": words}  # Saved with evaluation results
+        self._split = lemmatize if words == "lemmas" else tokenize
         self._index = bm25s.BM25(method="lucene", k1=k1, b=b)
-        self._index.index([tokenize(c.search_text) for c in self._chunks], show_progress=False)
+        self._index.index([self._split(c.search_text) for c in self._chunks], show_progress=False)
 
     def search(self, query: str, k: int) -> list[SearchResult]:
         """Return the best chunks. Chunks without any word of the question are left out."""
         if k < 1:
             raise ValueError("k must be positive")
-        known = [token for token in tokenize(query) if token in self._index.vocab_dict]
+        known = [token for token in self._split(query) if token in self._index.vocab_dict]
         if not known:
             return []
         scores = self._index.get_scores(known)
