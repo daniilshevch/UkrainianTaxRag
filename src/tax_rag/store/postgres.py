@@ -132,6 +132,17 @@ class PostgresStore:
         if missing := [name for name in self._collections if name not in ready]:
             raise ValueError(f"not loaded for this model: {', '.join(missing)}")
 
+    def chunks(self) -> list[Chunk]:
+        """Return all chunks of the collections, so that BM25 can index the same ones."""
+        rows = self._connection.execute(
+            """
+            SELECT data::text FROM chunks WHERE collection = ANY(%(collections)s)
+            ORDER BY array_position(%(collections)s, collection), position
+            """,
+            {"collections": self._collections},
+        )
+        return [Chunk.model_validate_json(data) for (data,) in rows]
+
     def search(self, vector: Sequence[float], k: int) -> list[SearchResult]:
         if k < 1:
             raise ValueError("k must be positive")

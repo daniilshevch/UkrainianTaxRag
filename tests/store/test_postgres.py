@@ -62,6 +62,15 @@ def test_only_the_chosen_collections_are_searched(connection):
     assert ids(PostgresStore(connection, ["b", "a"], "p:m").search([0, 1], 9)) == ["c1", "c0", "c0"]
 
 
+def test_chunks_are_returned_in_the_order_of_the_collections(connection):
+    save_collection(connection, "a", chunks(2, "перша"), np.eye(2), "p:m")
+    save_collection(connection, "b", chunks(1, "друга"), np.eye(2)[:1], "p:m")
+    assert PostgresStore(connection, ["b", "a"], "p:m").chunks() == [
+        *chunks(1, "друга"),
+        *chunks(2, "перша"),
+    ]
+
+
 def test_a_new_model_keeps_the_vectors_of_the_old_one(connection):
     save_collection(connection, "law", chunks(2), np.eye(2), "p:small")
     save_collection(connection, "law", chunks(2), np.eye(3)[:2], "p:large")

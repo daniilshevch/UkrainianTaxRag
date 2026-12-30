@@ -29,7 +29,7 @@ def embedder(monkeypatch, tmp_path) -> FakeEmbedder:
     monkeypatch.setenv("RAG_EMBEDDINGS", "fake:model")
     monkeypatch.setenv("RAG_EMBEDDINGS_PRICE", "2")
     monkeypatch.setattr(command, "init_embeddings", lambda model: fake)
-    monkeypatch.setattr(command, "_token_counter", lambda model: lambda text: len(text.split()))
+    monkeypatch.setattr(command, "token_counter", lambda model: lambda text: len(text.split()))
     monkeypatch.setattr(command.truststore, "inject_into_ssl", lambda: None)
     return fake
 

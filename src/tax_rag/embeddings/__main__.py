@@ -5,10 +5,8 @@ Without --pay it only counts tokens and shows the price.
 
 import argparse
 import sys
-from collections.abc import Callable
 from pathlib import Path
 
-import tiktoken
 import truststore
 from langchain.embeddings import init_embeddings
 
@@ -16,6 +14,7 @@ from tax_rag.chunking.chunks import Chunk
 from tax_rag.config import load_settings
 from tax_rag.embeddings.embed import embed_batch, make_batches, missing_texts
 from tax_rag.embeddings.files import model_folder, read_known_vectors, write_vectors
+from tax_rag.embeddings.tokens import token_counter
 from tax_rag.parsing.blocks import read_records
 
 
@@ -39,7 +38,7 @@ def main(argv: list[str] | None = None) -> None:
     folder = model_folder(args.output_dir, model)
     known = read_known_vectors(folder, model)
     files = {source.stem: read_records(Chunk, source) for source in args.sources}
-    count_tokens = _token_counter(model)
+    count_tokens = token_counter(model)
 
     def save() -> None:
         for name, chunks in files.items():
@@ -68,13 +67,6 @@ def main(argv: list[str] | None = None) -> None:
             done += sum(text.tokens for text in batch)
             print(f"  {done:,} of {tokens:,} tokens, ${done * price / 1e6:.4f}")
     print(f"\nSaved to {folder}")
-
-
-def _token_counter(model: str) -> Callable[[str], int]:
-    """Use the tokenizer of the model, so that the price is exact and not a guess."""
-    encoding = tiktoken.encoding_for_model(model.split(":", 1)[-1])
-    # A text may contain a control phrase such as "<|endoftext|>": count it as plain text.
-    return lambda text: len(encoding.encode(text, disallowed_special=()))
 
 
 if __name__ == "__main__":

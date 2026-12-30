@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     # US dollars per million tokens. It belongs to the model, so it is set next to it.
     embeddings_price: float | None = None
 
+    # Collections in the database to search, separated by commas: one revision of each law.
+    collections: str | None = None
+
     # Contains a password, so it is masked in logs and saved run configs.
     database_url: SecretStr | None = None
 

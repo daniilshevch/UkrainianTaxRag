@@ -267,9 +267,19 @@ Each entry records the decision, the alternatives and the reason for the choice.
 
 - **Known limits:** vectors of random chunks served as questions, and real questions may give HNSW a lower recall. HNSW lost almost nothing here, so speed and simplicity decide, not quality. The time of exact search grows with the number of chunks: with about ten times more, or many users at once, the experiment should be repeated.
 
+## 34. The search command shows the place of a chunk in every search
+
+- **Date:** 2026-12-30
+- **Decision:** `python -m tax_rag.retrieval "<question>"` prints one table: a row per chunk with its places in the hybrid, BM25 and vector search. Chunks that a single search had in its top results but the hybrid lost are shown below a line. The collections come from `RAG_COLLECTIONS`, and BM25 reads the same chunks from PostgreSQL.
+- **Alternatives:** three separate lists; only the hybrid results.
+- **Why:** the table shows at once which search found a chunk and what the fusion lost. One setting for the collections keeps one revision of each law in use.
+- **Seen on five questions about the laws, not an evaluation:** the fusion can lose good results. For "п. 291.4", chunks that are only 37th and 7th in the two lists come first (1/97 + 1/67 = 0.025), above the best chunk of either search alone (1/61 = 0.016). An unrelated question about the weather also gets results, so a refusal needs its own rule.
+
 ## Open questions
 
 - **Reranker input limit (reranking stage).** Many local rerankers accept only a few hundred to about a thousand tokens and may cut longer input without an error. A chunk of 2000 characters with its context may take roughly 600-800 tokens; this is an estimate. With the tokenizer of `text-embedding-3-small`, the average chunk has 680 tokens and the largest 1,353. Before choosing a reranker, count the tokens of our chunks with its tokenizer, set the input length explicitly and, if needed, include the limit in the choice of chunk size.
 - **Level names in the Social Contribution Law (before the generation stage).** Lawyers call "1." in article 4 of law 2464-17 a part ("ч. 1 ст. 4"), but our path says "п. 1". Citations would look wrong, so labels must depend on the document.
 - **Tax questions from ZIR (tax question stage).** The site returns 403 to scripts, so pages are saved by hand and only local files are parsed. The format of manually saved pages is not checked yet.
 - **Direct lookup of points named in a question (after the reranking stage).** Chunks that refer to a point may rank above the point itself: BM25 puts point 291.4 only fourth for "п. 291.4". If RRF and the reranker do not fix this, recognize explicit numbers in a question ("п. 291.4", "ст. 296") with a regular expression and fetch the chunks by their metadata, without ranking.
+- **Fusion settings (evaluation stage).** The constant 60 and 50 candidates favour chunks with average places in both lists over the best chunk of one list. Compare smaller constants, fewer candidates and weights on the development questions.
+- **Everyday words (tax question stage).** Neither search connects "ФОП на спрощенці" with the simplified tax system: the top 5 of both has only excise rules and other sections. Consider rewriting a question into the words of the law.
