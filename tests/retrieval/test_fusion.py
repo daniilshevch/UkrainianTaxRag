@@ -33,18 +33,33 @@ class FakeRetriever:
         return self.found[:k]
 
 
+EQUAL = {"rrf_k": 60, "weights": (1, 1)}
+
+
 def test_score_follows_the_formula():
-    results = fuse([ranking("a b c"), ranking("c a")], k=3)
+    results = fuse([ranking("a b c"), ranking("c a")], k=3, **EQUAL)
     assert names(results) == "a c b"
     assert [r.rank for r in results] == [1, 2, 3]
     assert [r.score for r in results] == pytest.approx([1 / 61 + 1 / 62, 1 / 63 + 1 / 61, 1 / 62])
 
 
+def test_weight_multiplies_the_part_of_its_list():
+    results = fuse([ranking("a b"), ranking("b")], k=2, rrf_k=10, weights=(0.6, 0.4))
+    assert names(results) == "b a"
+    assert [r.score for r in results] == pytest.approx([0.6 / 12 + 0.4 / 11, 0.6 / 11])
+
+
+def test_weight_decides_between_two_first_places():
+    lists = [ranking("a"), ranking("b")]
+    assert names(fuse(lists, k=2, rrf_k=10, weights=(0.6, 0.4))) == "a b"
+    assert names(fuse(lists, k=2, rrf_k=10, weights=(0.4, 0.6))) == "b a"
+
+
 def test_agreement_beats_one_first_place():
     first, second = ranking("a x1 x2 both"), ranking("b y1 y2 both")
-    assert names(fuse([first, second], k=1)) == "both"
+    assert names(fuse([first, second], k=1, **EQUAL)) == "both"
     # With a small constant the first places win.
-    assert names(fuse([first, second], k=2, rrf_k=0)) == "a b"
+    assert names(fuse([first, second], k=2, rrf_k=0, weights=(1, 1))) == "a b"
 
 
 def test_scores_of_the_searches_do_not_matter():
@@ -54,8 +69,8 @@ def test_scores_of_the_searches_do_not_matter():
 
 
 def test_equal_scores_are_ordered_by_the_first_list():
-    assert names(fuse([ranking("a b"), ranking("c d")], k=4)) == "a c b d"
-    assert names(fuse([ranking("a b"), ranking("b a")], k=2)) == "a b"
+    assert names(fuse([ranking("a b"), ranking("c d")], k=4, **EQUAL)) == "a c b d"
+    assert names(fuse([ranking("a b"), ranking("b a")], k=2, **EQUAL)) == "a b"
 
 
 def test_empty_list_does_not_change_the_order():
@@ -65,22 +80,24 @@ def test_empty_list_does_not_change_the_order():
 
 def test_hybrid_gives_the_fusion_more_candidates_than_it_returns():
     first, second = FakeRetriever("a b both"), FakeRetriever("c d both")
-    results = HybridRetriever([first, second], candidates=3).search("питання", k=1)
-    assert names(results) == "both"
+    hybrid = HybridRetriever(first, second, candidates=3, **EQUAL)
+    assert names(hybrid.search("питання", k=1)) == "both"
     assert first.asked == second.asked == [("питання", 3)]
 
 
 def test_hybrid_never_asks_for_less_than_k():
-    retriever = FakeRetriever("a b c d")
-    assert len(HybridRetriever([retriever], candidates=2).search("питання", k=4)) == 4
+    hybrid = HybridRetriever(FakeRetriever("a b c d"), FakeRetriever(""), candidates=2)
+    assert len(hybrid.search("питання", k=4)) == 4
 
 
 def test_wrong_arguments_are_rejected():
+    lists = [ranking("a"), ranking("b")]
     with pytest.raises(ValueError, match="k must be positive"):
-        fuse([ranking("a")], k=0)
+        fuse(lists, k=0)
     with pytest.raises(ValueError, match="rrf_k"):
-        fuse([ranking("a")], k=1, rrf_k=-1)
-    with pytest.raises(ValueError, match="at least one"):
-        HybridRetriever([])
+        fuse(lists, k=1, rrf_k=-1)
+    for weights in [(1,), (1, -1)]:
+        with pytest.raises(ValueError, match="weight"):
+            fuse(lists, k=1, weights=weights)
     with pytest.raises(ValueError, match="candidates"):
-        HybridRetriever([FakeRetriever("a")], candidates=0)
+        HybridRetriever(FakeRetriever("a"), FakeRetriever("b"), candidates=0)

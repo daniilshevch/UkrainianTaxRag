@@ -215,7 +215,7 @@ Each entry records the decision, the alternatives and the reason for the choice.
 - **Result:** on random vectors of size 1536, a search takes about 2 ms for 5,716 chunks (all chunks we have now) and 16 ms for 50,000. Creating the vector of the question is not included.
 - **Safety:** a zero or broken vector, a different vector size or a different number of chunks is an error. Two models with the same vector size cannot be told apart here, so the name of the model must be stored with the vectors (embeddings step).
 
-## 29. Hybrid search joins ranks, not scores
+## 29. Hybrid search joins ranks, not scores (settings changed by decision 39)
 
 - **Date:** 2026-12-29
 - **Decision:** Reciprocal Rank Fusion with the standard constant 60. Each search gives 50 candidates, and both have the same weight. For equal scores, the chunk that comes first in the first list wins.
@@ -350,12 +350,38 @@ Each entry records the decision, the alternatives and the reason for the choice.
 - **New picture:** the hybrid is now better than vector search (+0.077, 0.026 to 0.129), but its advantage over BM25 alone in recall@5 is not proven (+0.017, -0.026 to 0.059). By domain, the hybrid lost a little on sport (0.743 to 0.714) and gained on medicine (0.831 to 0.946), question only.
 - **Known limits:** a form that belongs to several words gets the first one, so "спрощенці" becomes "спрощенець". Such forms are 11% of the words in the UNLP files. Search by point number in the Tax Code did not change.
 
+## 39. Weighted fusion: 0.6 for BM25, constant 10
+
+- **Date:** 2026-12-30
+- **Decision:** `score = 0.6 / (10 + BM25 rank) + 0.4 / (10 + vector rank)`, with 50 candidates from each search. This replaces the equal weights and the constant 60 of decision 29. The setting is one for all questions; results by domain were used only to understand it.
+- **Alternatives:** 165 combinations on 235 dev questions, each in both modes: 11 weights, constants 0, 5, 10, 20 and 60, and 20, 50 or 100 candidates. All 330 results are in `results/fusion_grid.csv`, made by `python -m tax_rag.evals.fusion_grid`.
+- **Why this one:** recall@5 with the question only, the mode of a real user, was compared first. The best value of the grid is 0.885 (weight 0.7, constant 20, 100 candidates), but it is only one question better and has a lower MRR. The chosen setting is next to others with similar results, so it is less likely to be a lucky number. The number of candidates changes almost nothing.
+- **Result on dev:**
+
+| Search | recall@1 | recall@3 | recall@5 | recall@10 | recall@50 | MRR@10 | Sport recall@5 | Medicine recall@5 |
+|---|---|---|---|---|---|---|---|---|
+| equal weights, question | 0.617 | 0.796 | 0.843 | 0.889 | 0.983 | 0.713 | 0.714 | 0.946 |
+| **weighted, question** | 0.609 | 0.830 | **0.881** | 0.898 | 0.979 | 0.719 | 0.800 | 0.946 |
+| equal weights, with options | 0.647 | 0.808 | 0.851 | 0.889 | 0.979 | 0.738 | 0.752 | 0.931 |
+| **weighted, with options** | 0.647 | 0.821 | **0.860** | 0.919 | 0.979 | 0.743 | 0.762 | 0.938 |
+
+- **Change of recall@5 with 95% intervals:** +0.038 (0.008 to 0.069) with the question only, +0.009 (-0.011 to 0.028, may be an accident) with options. Now the hybrid is better than BM25 alone with the question only: +0.055 (0.030 to 0.082).
+- **The gain is probably smaller than it looks,** because the best of many settings was chosen on the same questions. When the setting was chosen on a random half of the dev documents and checked on the other half, 200 times, the average gain was 0.022, positive in 90% of the trials. The test questions will give an honest number.
+- **Known limits:** recall@1 did not improve. The best weight for tax law may be different.
+
+## 40. Section headings are not added to PDF chunks
+
+- **Date:** 2026-12-30
+- **Decision:** keep the PDF chunks as they are.
+- **Alternatives:** find section headings and add them to the context of each chunk.
+- **Why:** the 37 dev questions that the hybrid with equal weights did not answer in the top 5 were read one by one. 30 are about sport and 7 about medicine. In 31 of them the right document was found, but another page came first; 17 of these are the page next to the right one. A word of the question that the right page lacks was found in an earlier short line or heading for only 6 of the 37, and in about half of them by chance. Headings would need a new parser rule and new vectors for a few questions at most.
+- **Titles were checked too:** every chunk names its document in the context. In 62 chunks of one document the title is 304 characters long and is shortened to the limit, but the name of the medicine is kept. No page is lost because of a missing title.
+- **What the errors look like:** sport rules are long (up to 100 pages and more) and repeat the same words on many pages, so the right page is hard to tell from its neighbours. A reranker reads the question and the chunk together and may help here. In a few cases another page may answer the question as well, but the task counts only one.
+
 ## Open questions
 
 - **Reranker input limit (reranking stage).** Many local rerankers accept only a few hundred to about a thousand tokens and may cut longer input without an error. A chunk of 2000 characters with its context may take roughly 600-800 tokens; this is an estimate. With the tokenizer of `text-embedding-3-small`, the average chunk has 680 tokens and the largest 1,353. Before choosing a reranker, count the tokens of our chunks with its tokenizer, set the input length explicitly and, if needed, include the limit in the choice of chunk size.
 - **Level names in the Social Contribution Law (before the generation stage).** Lawyers call "1." in article 4 of law 2464-17 a part ("ч. 1 ст. 4"), but our path says "п. 1". Citations would look wrong, so labels must depend on the document.
 - **Tax questions from ZIR (tax question stage).** The site returns 403 to scripts, so pages are saved by hand and only local files are parsed. The format of manually saved pages is not checked yet.
 - **Direct lookup of points named in a question (after the reranking stage).** Chunks that refer to a point may rank above the point itself: BM25 puts point 291.4 only fourth for "п. 291.4". If RRF and the reranker do not fix this, recognize explicit numbers in a question ("п. 291.4", "ст. 296") with a regular expression and fetch the chunks by their metadata, without ranking.
-- **Fusion settings (evaluation stage, step 4).** The constant 60 and 50 candidates favour chunks with average places in both lists over the best chunk of one list. Compare smaller constants, fewer candidates and a weighted RRF. The weighted RRF has one weight of BM25 for all questions, chosen on the whole dev set; results by domain are only for analysis, because in real use the domain is not known.
-- **Title in the context (evaluation stage, step 4).** Check that the context of the chunks has the title of the document, and whether pages are lost because of a missing or wrong title.
 - **Everyday words (tax question stage).** Neither search connects "ФОП на спрощенці" with the simplified tax system: the top 5 of both has only excise rules and other sections. Consider rewriting a question into the words of the law.

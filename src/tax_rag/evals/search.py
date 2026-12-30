@@ -24,15 +24,16 @@ from tax_rag.evals.unlp import UnlpQuestion, read_questions, split_documents
 from tax_rag.parsing.blocks import read_records
 from tax_rag.retrieval.bm25 import BM25Retriever
 from tax_rag.retrieval.dense import DenseRetriever
-from tax_rag.retrieval.fusion import fuse
+from tax_rag.retrieval.fusion import HYBRID_WEIGHTS, RRF_K, fuse
 from tax_rag.retrieval.results import SearchResult
 from tax_rag.store.memory import MemoryStore
 
 DEPTH = 50  # Results of each search that are looked at, and candidates for the fusion
-RRF_K = 60
+# The fusion of the first experiments, to see what the chosen settings give.
+EQUAL = {"rrf_k": 60, "weights": (0.5, 0.5)}
+CHOSEN = {"rrf_k": RRF_K, "weights": HYBRID_WEIGHTS}
 COMPARISONS = (
-    ("bm25 forms", "bm25"),
-    ("hybrid forms", "hybrid"),
+    ("hybrid equal", "hybrid"),
     ("bm25", "hybrid"),
     ("dense", "hybrid"),
 )
@@ -90,15 +91,14 @@ def main(argv: list[str] | None = None) -> None:
 
     chunks = read_records(Chunk, args.chunks)
     vectors = load_vectors(folder / f"{args.chunks.stem}.parquet", chunks, model)
-    bm25, forms = BM25Retriever(chunks), BM25Retriever(chunks, words="forms")
+    bm25 = BM25Retriever(chunks)
     dense = DenseRetriever(saved, MemoryStore(chunks, vectors))
-    retrievers = {"bm25 forms": forms, "bm25": bm25, "dense": dense}
+    both = {**bm25.config, "embeddings": model}
     settings_of = {
-        "bm25 forms": forms.config,
         "bm25": bm25.config,
         "dense": {"embeddings": model},
-        "hybrid forms": {**forms.config, "embeddings": model, "rrf_k": RRF_K},
-        "hybrid": {**bm25.config, "embeddings": model, "rrf_k": RRF_K},
+        "hybrid equal": {**both, **EQUAL},
+        "hybrid": {**both, **CHOSEN},
     }
     common = {
         "date": datetime.now().astimezone().isoformat(timespec="seconds"),
@@ -109,10 +109,13 @@ def main(argv: list[str] | None = None) -> None:
     print(f"{len(questions)} questions ({args.split}), {args.chunks.stem}")
     runs = []
     for query, texts in queries.items():
-        results = {name: [r.search(t, DEPTH) for t in texts] for name, r in retrievers.items()}
-        for hybrid, keywords in (("hybrid forms", "bm25 forms"), ("hybrid", "bm25")):
-            pairs = zip(results[keywords], results["dense"], strict=True)
-            results[hybrid] = [fuse(pair, DEPTH, rrf_k=RRF_K) for pair in pairs]
+        results = {
+            "bm25": [bm25.search(text, DEPTH) for text in texts],
+            "dense": [dense.search(text, DEPTH) for text in texts],
+        }
+        pairs = list(zip(results["bm25"], results["dense"], strict=True))
+        results["hybrid equal"] = [fuse(pair, DEPTH, **EQUAL) for pair in pairs]
+        results["hybrid"] = [fuse(pair, DEPTH, **CHOSEN) for pair in pairs]
         measured = {method: measure(questions, found) for method, found in results.items()}
         new_runs = [
             {
