@@ -275,6 +275,23 @@ Each entry records the decision, the alternatives and the reason for the choice.
 - **Why:** the table shows at once which search found a chunk and what the fusion lost. One setting for the collections keeps one revision of each law in use.
 - **Seen on five questions about the laws, not an evaluation:** the fusion can lose good results. For "п. 291.4", chunks that are only 37th and 7th in the two lists come first (1/97 + 1/67 = 0.025), above the best chunk of either search alone (1/61 = 0.016). An unrelated question about the weather also gets results, so a refusal needs its own rule.
 
+## 35. Development and test questions come from different documents
+
+- **Date:** 2026-12-30
+- **Decision:** half of the documents of each UNLP domain, with all their questions, are used to choose settings (dev). The other half (test) is measured once at the end of the search stage. Documents are sorted by the number of questions and split pair by pair, with a hash of the name as the coin.
+- **Alternatives:** split single questions; tune and report on all questions.
+- **Why:** questions about one document are alike, so splitting them would show the test documents to the tuning. A hash gives the same split on every computer without a stored list, which could not be published anyway.
+- **Result:** dev has 21 documents and 235 questions, test has 20 documents and 226 questions. Both domains are present in both halves in similar numbers.
+- **Known limits:** all 461 questions were used earlier to check the PDF parser and chunks (decisions 23-26), so test is not completely unseen. No search setting was chosen with them. With about 230 questions, a recall of 0.80 has a 95% interval of about 0.05 on each side, so small differences prove nothing.
+
+## 36. A right result is any chunk of the right page
+
+- **Date:** 2026-12-30
+- **Decision:** Recall@k and MRR look at the first chunk from the page named in the question file. The same metrics are also counted for the right document. The search receives only the question, without the options A-F; a run with the options is reported separately.
+- **Alternatives:** require the text of the correct answer inside the chunk.
+- **Why:** the task names only the page, and 227 of 461 answers are worded differently from the document, so their text cannot be searched for. The document metric shows whether search confuses documents or only pages. A real user does not give options.
+- **Known limits:** a page usually has one or two chunks, and the found one may not contain the answer. The answer may also be on another page of the document, and this counts as an error.
+
 ## Open questions
 
 - **Reranker input limit (reranking stage).** Many local rerankers accept only a few hundred to about a thousand tokens and may cut longer input without an error. A chunk of 2000 characters with its context may take roughly 600-800 tokens; this is an estimate. With the tokenizer of `text-embedding-3-small`, the average chunk has 680 tokens and the largest 1,353. Before choosing a reranker, count the tokens of our chunks with its tokenizer, set the input length explicitly and, if needed, include the limit in the choice of chunk size.
