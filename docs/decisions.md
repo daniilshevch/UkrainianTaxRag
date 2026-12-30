@@ -287,10 +287,38 @@ Each entry records the decision, the alternatives and the reason for the choice.
 ## 36. A right result is any chunk of the right page
 
 - **Date:** 2026-12-30
-- **Decision:** Recall@k and MRR look at the first chunk from the page named in the question file. The same metrics are also counted for the right document. The search receives only the question, without the options A-F; a run with the options is reported separately.
+- **Decision:** Recall@k and MRR look at the first chunk from the page named in the question file. The same metrics are also counted for the right document. Every run is measured twice: with the question only, and with the options A-F added to it.
 - **Alternatives:** require the text of the correct answer inside the chunk.
-- **Why:** the task names only the page, and 227 of 461 answers are worded differently from the document, so their text cannot be searched for. The document metric shows whether search confuses documents or only pages. A real user does not give options.
+- **Why:** the task names only the page, and 227 of 461 answers are worded differently from the document, so their text cannot be searched for. The document metric shows whether search confuses documents or only pages. A real user does not give options, but participants of the shared task had them.
 - **Known limits:** a page usually has one or two chunks, and the found one may not contain the answer. The answer may also be on another page of the document, and this counts as an error.
+
+## 37. The hybrid is the baseline for further experiments
+
+- **Date:** 2026-12-30
+- **Decision:** `python -m tax_rag.evals.search` measures BM25, vector and hybrid search. Each run is added to `results/search.jsonl` with the date, commit, settings, metrics, tokens and cost, but without questions, answers or file names. Vectors of the questions are saved, so repeated runs are free. Two methods are compared on the same questions, with a 95% interval from a bootstrap over documents.
+- **Alternatives:** a ready evaluation library; an interval that treats every question as independent, which would look too certain, because questions about one document are alike.
+- **Result:** 235 dev questions, chunks of 2,000 characters, the question without options. "Document" is recall@5 for any page of the right document.
+
+| Search | recall@1 | recall@5 | recall@10 | recall@50 | MRR@10 | Document | Sport recall@5 | Medicine recall@5 |
+|---|---|---|---|---|---|---|---|---|
+| BM25 | 0.438 | 0.664 | 0.728 | 0.911 | 0.530 | 0.881 | 0.676 | 0.654 |
+| vector | 0.464 | 0.766 | 0.830 | 0.953 | 0.592 | 0.970 | 0.581 | 0.915 |
+| hybrid | 0.545 | 0.791 | 0.872 | 0.979 | 0.644 | 0.945 | 0.743 | 0.831 |
+
+- **What it shows:** the hybrid is better than BM25 in recall@5 by 0.128 (interval 0.067 to 0.192). Its advantage over vector search, 0.026, may be an accident (-0.064 to 0.101). The domains disagree: BM25 is better on sport, vector search is better on medicine, where the hybrid loses to it.
+- **Room to grow:** with recall@50 of 0.979, the right page is almost always among the candidates, so a reranker can help. Usually the right document is found and the page is not.
+- **With options A-F in the query.** Participants of the shared task had the options, so every run is measured in both modes: with options to compare with them, and without options as for a real user.
+
+| Search, with options | recall@1 | recall@5 | recall@10 | recall@50 | MRR@10 | Document | Sport recall@5 | Medicine recall@5 |
+|---|---|---|---|---|---|---|---|---|
+| BM25 | 0.562 | 0.770 | 0.834 | 0.953 | 0.656 | 0.932 | 0.733 | 0.800 |
+| vector | 0.528 | 0.787 | 0.851 | 0.949 | 0.631 | 0.970 | 0.629 | 0.915 |
+| hybrid | 0.630 | 0.838 | 0.894 | 0.979 | 0.721 | 0.970 | 0.733 | 0.923 |
+
+- **Options help BM25 most,** because they often contain the words of the right page. With them, the hybrid is better than BM25 by 0.068 (0.016 to 0.125) and than vector search by 0.051 (0.010 to 0.090).
+- **What the bootstrap draws:** documents, not questions. Each of 10,000 samples takes 21 of the 21 dev documents with repetition, together with all their questions, and compares the two methods on the same questions.
+- **Checked:** recall@5 of BM25 and vector search was computed again by separate code, with the same values.
+- **Cost:** 36,075 tokens for the dev questions in both modes, $0.0007. The run saved in `results/` was repeated from a clean commit with the saved vectors, so it shows no cost.
 
 ## Open questions
 
@@ -298,5 +326,6 @@ Each entry records the decision, the alternatives and the reason for the choice.
 - **Level names in the Social Contribution Law (before the generation stage).** Lawyers call "1." in article 4 of law 2464-17 a part ("ч. 1 ст. 4"), but our path says "п. 1". Citations would look wrong, so labels must depend on the document.
 - **Tax questions from ZIR (tax question stage).** The site returns 403 to scripts, so pages are saved by hand and only local files are parsed. The format of manually saved pages is not checked yet.
 - **Direct lookup of points named in a question (after the reranking stage).** Chunks that refer to a point may rank above the point itself: BM25 puts point 291.4 only fourth for "п. 291.4". If RRF and the reranker do not fix this, recognize explicit numbers in a question ("п. 291.4", "ст. 296") with a regular expression and fetch the chunks by their metadata, without ranking.
-- **Fusion settings (evaluation stage).** The constant 60 and 50 candidates favour chunks with average places in both lists over the best chunk of one list. Compare smaller constants, fewer candidates and weights on the development questions.
+- **Fusion settings (evaluation stage, step 4).** The constant 60 and 50 candidates favour chunks with average places in both lists over the best chunk of one list. Compare smaller constants, fewer candidates and a weighted RRF. The weighted RRF has one weight of BM25 for all questions, chosen on the whole dev set; results by domain are only for analysis, because in real use the domain is not known.
+- **Title in the context (evaluation stage, step 4).** Check that the context of the chunks has the title of the document, and whether pages are lost because of a missing or wrong title.
 - **Everyday words (tax question stage).** Neither search connects "ФОП на спрощенці" with the simplified tax system: the top 5 of both has only excise rules and other sections. Consider rewriting a question into the words of the law.

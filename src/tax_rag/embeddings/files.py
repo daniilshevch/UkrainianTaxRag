@@ -23,7 +23,11 @@ class VectorFileError(RuntimeError):
 
 def text_hash(chunk: Chunk) -> str:
     """Identify the exact text that the model received."""
-    return hashlib.sha256(chunk.search_text.encode()).hexdigest()
+    return hash_text(chunk.search_text)
+
+
+def hash_text(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()
 
 
 def model_folder(root: Path, model: str) -> Path:
@@ -38,11 +42,18 @@ def write_vectors(
     rows = [(c.chunk_id, h) for c in chunks if (h := text_hash(c)) in vectors]
     if not rows:
         return
-    matrix = np.stack([vectors[h] for _, h in rows]).astype(np.float32)
+    ids, hashes = zip(*rows, strict=True)
+    write_table(path, ids, hashes, np.stack([vectors[h] for h in hashes]), model)
+
+
+def write_table(
+    path: Path, ids: Sequence[str], hashes: Sequence[str], matrix: np.ndarray, model: str
+) -> None:
+    matrix = matrix.astype(np.float32)
     table = pa.table(
         {
-            "chunk_id": [chunk_id for chunk_id, _ in rows],
-            "text_hash": [h for _, h in rows],
+            "chunk_id": list(ids),
+            "text_hash": list(hashes),
             "vector": pa.FixedSizeListArray.from_arrays(matrix.ravel(), matrix.shape[1]),
         }
     ).replace_schema_metadata({"model": model})
@@ -60,14 +71,14 @@ def read_known_vectors(folder: Path, model: str) -> dict[str, np.ndarray]:
     """
     known: dict[str, np.ndarray] = {}
     for path in sorted(folder.glob("*.parquet")):
-        _, hashes, matrix = _read(path, model)
+        _, hashes, matrix = read_table(path, model)
         known.update(zip(hashes, matrix, strict=True))
     return known
 
 
 def load_vectors(path: Path, chunks: Sequence[Chunk], model: str) -> np.ndarray:
     """Return a table for `MemoryStore`: row `i` belongs to `chunks[i]`."""
-    ids, hashes, matrix = _read(path, model)
+    ids, hashes, matrix = read_table(path, model)
     row_of = {key: row for row, key in enumerate(zip(ids, hashes, strict=True))}
     try:
         return matrix[[row_of[c.chunk_id, text_hash(c)] for c in chunks]]
@@ -78,7 +89,7 @@ def load_vectors(path: Path, chunks: Sequence[Chunk], model: str) -> np.ndarray:
         ) from None
 
 
-def _read(path: Path, model: str) -> tuple[list[str], list[str], np.ndarray]:
+def read_table(path: Path, model: str) -> tuple[list[str], list[str], np.ndarray]:
     table = pq.read_table(path)
     saved_model = (table.schema.metadata or {}).get(b"model", b"").decode()
     if saved_model != model:

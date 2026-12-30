@@ -28,6 +28,7 @@ class BM25Retriever:
         if not chunks:
             raise ValueError("BM25 needs at least one chunk")
         self._chunks = list(chunks)
+        self.config = {"k1": k1, "b": b}  # Saved with evaluation results
         self._index = bm25s.BM25(method="lucene", k1=k1, b=b)
         self._index.index([tokenize(c.search_text) for c in self._chunks], show_progress=False)
 

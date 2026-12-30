@@ -1,7 +1,7 @@
 import pytest
 
 from tax_rag.chunking.chunks import Chunk
-from tax_rag.evals.metrics import first_right, mrr, recall_at
+from tax_rag.evals.metrics import difference_interval, first_right, mrr_at, recall_at
 from tax_rag.retrieval.results import SearchResult
 
 
@@ -32,11 +32,27 @@ def test_recall_grows_with_k():
 
 
 def test_mrr_is_the_average_of_reciprocal_places():
-    assert mrr([1, 4, None]) == pytest.approx((1 + 0.25 + 0) / 3)
+    assert mrr_at([1, 4, None], 10) == pytest.approx((1 + 0.25 + 0) / 3)
+    assert mrr_at([1, 4, None], 3) == pytest.approx(1 / 3)
 
 
 def test_no_questions_is_an_error():
     with pytest.raises(ValueError, match="no questions"):
-        mrr([])
+        mrr_at([], 10)
     with pytest.raises(ValueError, match="no questions"):
         recall_at([], 5)
+
+
+def test_interval_shows_if_a_change_may_be_an_accident():
+    groups = [f"doc{n // 5}" for n in range(100)]
+    assert difference_interval([0] * 100, [1] * 100, groups) == (1, 1)
+    # Half of the documents became better, half became worse by the same amount.
+    low, high = difference_interval([0, 1] * 50, [1, 0] * 50, [f"d{n % 20}" for n in range(100)])
+    assert low < 0 < high
+
+
+def test_one_document_is_weak_evidence():
+    after = [1] * 10 + [0] * 90
+    together = difference_interval([0] * 100, after, [f"doc{n // 10}" for n in range(100)])
+    separate = difference_interval([0] * 100, after, [str(n) for n in range(100)])
+    assert together[0] == 0 < separate[0]
