@@ -38,3 +38,31 @@ About $0.15 of the $5 limit, all of it for embeddings.
 - **Before stage 9:** save five trial pages of ZIR by hand.
 - **Stage 9:** compare chunks of 1,000 and 2,000 characters on the laws.
 - Other open questions are at the end of [decisions.md](decisions.md).
+
+## History
+
+Newest entries go to the end. "D" is the number of a decision in [decisions.md](decisions.md). Recall is on UNLP dev questions without answer options, unless said otherwise.
+
+### 2026-12-28: stages 1 and 2
+
+- **Skeleton:** package with `uv`, `ruff` and `pytest`, `RAG_*` settings, Postgres with pgvector in Docker (D1-D4). `2b6d8a1`..`fbf097a`
+- **Law parser:** one block format for all parsers, normalized text, amendment notes kept apart from the law, a check that no text is lost, download from the Rada API (D5-D14). `e441fc9`..`851032d`
+
+### 2026-12-29: stages 3, 4 and the start of 5
+
+- **Chunking:** chunks follow the tree of points and keep separate texts for search and for quotes. Changes to other laws are left out, and every part of a split point repeats its introduction (D15-D22). `636b811`..`ac119b3`
+- **PDF parser for UNLP:** repairs mixed Cyrillic and Latin letters, chunks stay within one page and name their document (D23-D26). `3d03c5b`..`74e8405`
+- **Search:** BM25, exact vector search in memory, hybrid with RRF (D27-D29). `53363f4`..`486f949`
+
+### 2026-12-30: stages 5 and 6
+
+- **Embeddings:** vectors in Parquet, paid for once, $0.0777. Python moved from 3.12.12 to 3.12.16, because the old build crashed together with the antivirus. HTTPS checks stay on (D30, D31). `f625e04`
+- **pgvector:** exact search. An HNSW index was tested and left out, because exact search is fast enough at this size (D32, D33). `ea2886a`
+- **Search command** that shows all three searches side by side (D34). `e58db32`
+- **Evaluation:** dev and test come from different documents. First recall@5: BM25 0.664, vector 0.766, hybrid 0.791 (D35-D37). `59d493e`..`75a2202`
+- **Dictionary forms in BM25:** hybrid recall@5 0.791 -> 0.843 (D38). `4cdd348`, `3e8c479`
+- **First push** of 30 commits, after the whole history was checked for keys, UNLP data and large files.
+- **Weighted RRF:** hybrid recall@5 0.843 -> 0.881 (D39). Section headings for PDF chunks were considered and left out (D40). `28f3f1e`, `1d4e48e`
+- **Chunk size:** 1,000 characters chosen for UNLP out of 500, 1,000, 2,000 and 3,000, up to $0.0653 (D41). `5a84455`, `075c3a7`
+- **Final run on test:** page recall at 8,000 characters 0.765 -> 0.938, with options 0.841 -> 0.951, $0.0007 (D42). `04df1f1`
+- **Progress file** with this history. The plan of stage 7 (reranker) was shown and waits for approval. `e019942`
