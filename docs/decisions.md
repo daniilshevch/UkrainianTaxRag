@@ -224,10 +224,27 @@ Each entry records the decision, the alternatives and the reason for the choice.
 - **Known limits:** RRF does not know how sure a search is: a first place with a weak match counts as much as a perfect one. The values 60 and 50 are starting points, to be checked on the development questions in the evaluation stage.
 - **Result:** checked only on made-up lists. Whether the hybrid is better than each search alone will be measured in the evaluation stage.
 
+## 30. Vectors are kept in Parquet files and paid for once
+
+- **Date:** 2026-12-29
+- **Decision:** the command `python -m tax_rag.embeddings` saves the vectors of each chunk file to `data/embeddings/<model>/<chunk file>.parquet`, with the hash of the text and the name of the model. Only texts without a vector are sent. Without `--pay` the command only counts tokens and shows the price. The price is set in `RAG_EMBEDDINGS_PRICE`.
+- **Alternatives:** write directly to Postgres; JSON Lines; NumPy files; the Batch API.
+- **Why:** files work without a database and can be made in a GPU notebook. The hash shows that a text has changed, and lets a new revision of a law reuse the vectors of unchanged points. The model name prevents a mix of two models with the same vector size. Batches are saved one by one, so a failure loses at most one. The whole corpus costs less than $0.08, so a slower Batch API is not worth it.
+- **Result:** 5,716 chunks have 3,884,931 tokens, counted with the tokenizer of `text-embedding-3-small`: $0.0777 at $0.02 per million. The largest chunk has 1,353 tokens, and the limit of the model is 8,192.
+- **Checked:** all 5,716 vectors have size 1,536 and length 1, and every tested chunk is the nearest to itself. A second run finds nothing to pay for.
+- **First look, not an evaluation:** on five questions about the law, vector search found the exemptions from the social contribution (article 4, point 4), which were not in the top 5 of BM25. It did not help with "спрощенка", and for "п. 291.4" the hybrid lost the point that BM25 had fourth.
+
+## 31. HTTPS works through the antivirus without turning anything off
+
+- **Date:** 2026-12-30
+- **Decision:** commands that use the network call `truststore.inject_into_ssl()`, so Python trusts the certificates of the operating system. On the development machine, the Python 3.12.16 build from `uv` replaced 3.12.12.
+- **Alternatives:** an exception in the antivirus; removing `SSLKEYLOGFILE` for our process; turning off verification, which is never acceptable.
+- **Why:** there were two separate problems. The antivirus replaces certificates with its own, and libraries with their own certificate list reject them. It also sets `SSLKEYLOGFILE`, which crashed `ssl.create_default_context()` in the 3.12.12 build, and `langchain_openai` calls this function on import. The newer build does not crash.
+- **Result:** the real client connects, and sites with a wrong or self-signed certificate are still rejected.
+
 ## Open questions
 
-- **Reranker input limit (reranking stage).** Many local rerankers accept only a few hundred to about a thousand tokens and may cut longer input without an error. A chunk of 2000 characters with its context may take roughly 600-800 tokens; this is an estimate. Before choosing a reranker, count the tokens of our chunks with its tokenizer, set the input length explicitly and, if needed, include the limit in the choice of chunk size.
+- **Reranker input limit (reranking stage).** Many local rerankers accept only a few hundred to about a thousand tokens and may cut longer input without an error. A chunk of 2000 characters with its context may take roughly 600-800 tokens; this is an estimate. With the tokenizer of `text-embedding-3-small`, the average chunk has 680 tokens and the largest 1,353. Before choosing a reranker, count the tokens of our chunks with its tokenizer, set the input length explicitly and, if needed, include the limit in the choice of chunk size.
 - **Level names in the Social Contribution Law (before the generation stage).** Lawyers call "1." in article 4 of law 2464-17 a part ("ч. 1 ст. 4"), but our path says "п. 1". Citations would look wrong, so labels must depend on the document.
-- **HTTPS on the development machine (before the embeddings step).** The antivirus replaces certificates with its own and sets `SSLKEYLOGFILE`, which crashes `ssl.create_default_context()` in the Python 3.12 build installed by `uv`. A context created directly, with certificates from Windows and full verification, connects to `api.openai.com`. The plan is the `truststore` library; it is not tested yet. Verification is never turned off, and the antivirus needs no exception.
 - **Tax questions from ZIR (tax question stage).** The site returns 403 to scripts, so pages are saved by hand and only local files are parsed. The format of manually saved pages is not checked yet.
 - **Direct lookup of points named in a question (after the reranking stage).** Chunks that refer to a point may rank above the point itself: BM25 puts point 291.4 only fourth for "п. 291.4". If RRF and the reranker do not fix this, recognize explicit numbers in a question ("п. 291.4", "ст. 296") with a regular expression and fetch the chunks by their metadata, without ranking.

@@ -5,12 +5,17 @@ description = "RAG assistant for Ukrainian tax law with point-level citations"
 requires-python = ">=3.12"
 dependencies = [
     "bm25s>=0.3.18",
+    "langchain>=1.7.1",
+    "langchain-openai>=1.8.11",
     "lxml>=6.2.1",
     "numpy>=2.6.0",
+    "pyarrow>=27.0.0",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
     "pypdfium2>=5.16.1",
     "python-dotenv>=1.2.5",
+    "tiktoken>=0.14.0",
+    "truststore>=0.10.5",
 ]
 
 [build-system]

@@ -18,6 +18,9 @@ class Settings(BaseSettings):
     embeddings: str | None = None
     reranker: str = "none"
 
+    # US dollars per million tokens. It belongs to the model, so it is set next to it.
+    embeddings_price: float | None = None
+
     # Contains a password, so it is masked in logs and saved run configs.
     database_url: SecretStr | None = None
 
@@ -28,7 +31,7 @@ class Settings(BaseSettings):
             raise MissingSettingError(
                 f"RAG_{name.upper()} is not set. Add it to .env (see .env.example)."
             )
-        return value.get_secret_value() if isinstance(value, SecretStr) else value
+        return value.get_secret_value() if isinstance(value, SecretStr) else str(value)
 
 
 def load_settings() -> Settings:
