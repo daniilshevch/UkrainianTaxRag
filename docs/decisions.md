@@ -402,6 +402,27 @@ Each entry records the decision, the alternatives and the reason for the choice.
 - **Known limits:** sizes between 500 and 1,000 were not tested. The questions are short and about one fact; a tax answer may need a whole point with its conditions, and small chunks would cut it. The fusion settings were chosen on chunks of 2,000, which could only favour that size.
 - **Cost:** 1,000 and 3,000 took 1,874,153 tokens, $0.0375; 500 took 1,391,351 at most, $0.0278. Texts that are the same in several sizes were paid for once.
 
+## 42. Result of the search stage on test
+
+- **Date:** 2026-12-30
+- **Decision:** the search for UNLP is the hybrid with dictionary forms, weights 0.6 / 0.4, constant 10 and chunks of 1,000 characters. All settings were fixed in commit `075c3a7`, then test was measured once with `python -m tax_rag.evals.final --split test`. Nothing is changed after it.
+- **Result:** the right page is in the first 8,000 characters for 0.938 of the test questions and 0.951 with options (dev: 0.902 and 0.923). The simplest search, BM25 with words as written, gives 0.765 and 0.841. The gain is +0.173 (95% interval 0.116 to 0.229) and +0.111 (0.071 to 0.159). The full table is in `results/README.md`.
+- **What each change gave on test, question only / with options:**
+
+| Change | Question only | With options |
+|---|---|---|
+| BM25 -> hybrid with equal weights | +0.097 (0.035 to 0.162) | +0.058 (0.014 to 0.110) |
+| dictionary forms | +0.031 (0.000 to 0.064) | +0.022 (-0.004 to 0.050) |
+| weights and constant | +0.013 (0.000 to 0.027) | +0.022 (0.007 to 0.040) |
+| chunks of 1,000 | +0.031 (0.011 to 0.052) | +0.009 (-0.017 to 0.032) |
+
+- **What this proves:** the whole way is a clear gain in both modes. Each of the last three changes helps in both modes, but is proven in one mode at most. The hybrid is better than BM25 alone (+0.049 in both modes, both proven). It is not proven to be better than vector search alone: +0.035 (-0.005 to 0.073) and +0.009 (-0.025 to 0.047).
+- **Test is higher than dev,** so there is no sign that the settings fit only the dev questions. The simplest search is also higher on test, so its documents are probably easier.
+- **Recall@5 fell with the last change,** from 0.898 to 0.872 with the question only, because five small chunks hold less text. The final choice follows the rule of decision 17.
+- **Check:** the two main test numbers were computed again by a separate script and are the same.
+- **Known limits:** see decision 35: the test questions were seen when the parser was checked. The code of the final run was not committed yet when it ran, so the saved commit shows the settings, not the file `final.py`.
+- **Cost:** 34,294 tokens for the test questions, $0.0007.
+
 ## Open questions
 
 - **Reranker input limit (reranking stage).** Many local rerankers accept only a few hundred to about a thousand tokens and may cut longer input without an error. A chunk of 2000 characters with its context may take roughly 600-800 tokens; this is an estimate. With the tokenizer of `text-embedding-3-small`, the average chunk has 680 tokens and the largest 1,353. Before choosing a reranker, count the tokens of our chunks with its tokenizer, set the input length explicitly and, if needed, include the limit in the choice of chunk size.

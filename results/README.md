@@ -1,0 +1,35 @@
+# Search results on UNLP 2026
+
+Each row after the first three adds one change to the row above. The number is the share of questions for which a chunk of the right page is among the first 8,000 characters of found text. "Answer found" also needs the correct answer in the chunk, and uses the test questions whose answer is on the page word for word (119 of 226).
+
+| Search | Dev | Test | Test, answer found | Dev, with options | Test, with options | Test, answer found, with options |
+|---|---|---|---|---|---|---|
+| BM25, words as written | 0.672 | 0.765 | 0.748 | 0.774 | 0.841 | 0.899 |
+| vector search | 0.787 | 0.863 | 0.874 | 0.791 | 0.880 | 0.891 |
+| hybrid, equal weights | 0.791 | 0.863 | 0.874 | 0.838 | 0.898 | 0.941 |
+| + dictionary forms of words | 0.860 | 0.894 | 0.933 | 0.847 | 0.920 | 0.958 |
+| + weights 0.6 / 0.4, constant 10 | 0.881 | 0.907 | 0.958 | 0.860 | 0.943 | 0.983 |
+| **+ chunks of 1,000 characters** | **0.902** | **0.938** | **0.958** | **0.923** | **0.951** | **0.983** |
+
+The final search without one of its parts:
+
+| Search | Dev | Test | Test, answer found | Dev, with options | Test, with options | Test, answer found, with options |
+|---|---|---|---|---|---|---|
+| **+ chunks of 1,000 characters** | **0.902** | **0.938** | **0.958** | **0.923** | **0.951** | **0.983** |
+| final without vector search | 0.851 | 0.889 | 0.849 | 0.868 | 0.903 | 0.966 |
+| final without BM25 | 0.864 | 0.903 | 0.916 | 0.902 | 0.943 | 0.941 |
+
+- **Dev** (235 questions, 21 documents) was used to choose the settings. **Test** (226 questions, 20 other documents) was measured once, after the settings were fixed.
+- All 461 questions were seen earlier, when the PDF parser and the chunks were checked, so test is not completely unseen. No search setting was chosen with it.
+- "With options" means that the six answer options are added to the query. The participants of the task had them; a real user does not.
+- These numbers are only about search. They cannot be compared with the scores of the task, which also count the chosen answer.
+- The questions and PDF files have no license, so they are not in this repository.
+
+| File | What is in it |
+|---|---|
+| `final.jsonl` | this table with all metrics, dev and test (`python -m tax_rag.evals.final`) |
+| `chunk_sizes.jsonl` | chunks of 500, 1,000, 2,000 and 3,000 characters, dev |
+| `fusion_grid.csv` | 330 settings of the hybrid search, dev |
+| `search.jsonl` | the first comparisons of the searches, dev |
+
+The reasons for each choice are in [docs/decisions.md](../docs/decisions.md), decisions 35-42.
