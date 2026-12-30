@@ -378,6 +378,27 @@ Each entry records the decision, the alternatives and the reason for the choice.
 - **Titles were checked too:** every chunk names its document in the context. In 62 chunks of one document the title is 304 characters long and is shortened to the limit, but the name of the medicine is kept. No page is lost because of a missing title.
 - **What the errors look like:** sport rules are long (up to 100 pages and more) and repeat the same words on many pages, so the right page is hard to tell from its neighbours. A reranker reads the question and the chunk together and may help here. In a few cases another page may answer the question as well, but the task counts only one.
 
+## 41. Chunks of 1,000 characters for UNLP
+
+- **Date:** 2026-12-30
+- **Decision:** the final UNLP run uses chunks of 1,000 characters with an overlap of 100. The laws stay at 2,000 until the tax questions show which size is better for them.
+- **Alternatives:** 2,000 with 200 and 3,000 with 300.
+- **How it was measured:** `python -m tax_rag.evals.chunk_sizes`, 235 dev questions, hybrid with the settings of decision 39. The found chunks are taken in order while their total size, context included, stays within a budget (decision 17). "Page" needs a chunk of the right page. "Answer" also needs the correct answer in its text, and uses the 100 questions whose answer is on the page word for word.
+
+| Chunk size | Query | Page, 2,000 chars | Page, 4,000 | Page, 8,000 | Page, 16,000 | Answer, 8,000 |
+|---|---|---|---|---|---|---|
+| **1,000** | question | **0.770** | **0.872** | **0.902** | **0.953** | **0.980** |
+| 2,000 | question | 0.613 | 0.774 | 0.881 | 0.898 | 0.960 |
+| 3,000 | question | 0.336 | 0.664 | 0.817 | 0.889 | 0.890 |
+| **1,000** | with options | **0.804** | **0.860** | **0.923** | **0.949** | **0.970** |
+| 2,000 | with options | 0.651 | 0.787 | 0.860 | 0.923 | 0.930 |
+| 3,000 | with options | 0.366 | 0.702 | 0.826 | 0.894 | 0.910 |
+
+- **Change at 8,000 characters from 2,000 to 1,000, with 95% intervals:** page +0.021 (-0.009 to 0.055, may be an accident) with the question only and +0.064 (0.028 to 0.107) with options; answer +0.020 (0.000 to 0.049) and +0.040 (0.009 to 0.078). The size of 3,000 is worse than 1,000 in all four comparisons. BM25 and vector search alone show the same order of sizes; all numbers are in `results/chunk_sizes.jsonl`.
+- **Why smaller is better here:** the budget holds about 11 chunks of 1,000 but only 6 of 2,000, so more different places of the documents reach the model. The vector of a small chunk also describes one topic. At a fixed k of 5, the sizes look equal (0.877, 0.881 and 0.868), which shows why decision 17 was needed.
+- **Known limits:** 1,000 is the smallest size tested, so an even smaller one may be better. The questions are short and about one fact; a tax answer may need a whole point with its conditions, and small chunks would cut it. The fusion settings were chosen on chunks of 2,000, which could only favour that size.
+- **Cost:** 1,874,153 tokens, $0.0375. 4,167 chunks needed 3,246 new vectors, because some texts are the same in several sizes.
+
 ## Open questions
 
 - **Reranker input limit (reranking stage).** Many local rerankers accept only a few hundred to about a thousand tokens and may cut longer input without an error. A chunk of 2000 characters with its context may take roughly 600-800 tokens; this is an estimate. With the tokenizer of `text-embedding-3-small`, the average chunk has 680 tokens and the largest 1,353. Before choosing a reranker, count the tokens of our chunks with its tokenizer, set the input length explicitly and, if needed, include the limit in the choice of chunk size.
@@ -385,3 +406,4 @@ Each entry records the decision, the alternatives and the reason for the choice.
 - **Tax questions from ZIR (tax question stage).** The site returns 403 to scripts, so pages are saved by hand and only local files are parsed. The format of manually saved pages is not checked yet.
 - **Direct lookup of points named in a question (after the reranking stage).** Chunks that refer to a point may rank above the point itself: BM25 puts point 291.4 only fourth for "п. 291.4". If RRF and the reranker do not fix this, recognize explicit numbers in a question ("п. 291.4", "ст. 296") with a regular expression and fetch the chunks by their metadata, without ranking.
 - **Everyday words (tax question stage).** Neither search connects "ФОП на спрощенці" with the simplified tax system: the top 5 of both has only excise rules and other sections. Consider rewriting a question into the words of the law.
+- **Chunk size for the laws (tax question stage).** UNLP prefers 1,000 characters, but the laws use 2,000. Compare both sizes on the tax questions; the new vectors for both laws cost about $0.06.
