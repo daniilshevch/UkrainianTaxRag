@@ -423,6 +423,23 @@ Each entry records the decision, the alternatives and the reason for the choice.
 - **Known limits:** see decision 35: the test questions were seen when the parser was checked. The code of the final run was not committed yet when it ran, so the saved commit shows the settings, not the file `final.py`.
 - **Cost:** 34,294 tokens for the test questions, $0.0007.
 
+## 43. A reranker model only gives scores
+
+- **Date:** 2026-12-30
+- **Decision:** a reranker is a `PairScorer`: it gets a question and texts and returns one number per text. `RerankingRetriever` asks the search for 50 candidates, orders them by these numbers and returns the best `k`. It is a `Retriever` itself. `RAG_RERANKER=none` means no model, and the results of the search are not changed.
+- **Alternatives:** the ready reranker classes of LangChain; an interface where each model returns an ordered list.
+- **Why:** a local model, an API and scores saved in a file can replace each other, and the order, equal scores and broken scores are handled in one tested place. Ready classes would hide the part that we compare.
+- **The model reads the context together with the text,** because a point often makes sense only with the name of its article or document.
+- **Room for improvement on dev:** a perfect reranker, made from the right answers, shows the limit. The numbers are for the final search of decision 42.
+
+| Order of candidates | Recall@1, question | Page at 8,000 chars, question | Recall@1, with options | Page at 8,000 chars, with options |
+|---|---|---|---|---|
+| search without a reranker | 0.609 | 0.902 | 0.694 | 0.923 |
+| perfect, 20 candidates | 0.957 | 0.957 | 0.949 | 0.949 |
+| perfect, 50 candidates | 0.974 | 0.974 | 0.974 | 0.974 |
+
+- **Plan for the model:** its libraries will be an optional group of dependencies. The speed on the CPU of this computer is measured first; Kaggle is discussed only if the full run takes more than a few hours.
+
 ## Open questions
 
 - **Reranker input limit (reranking stage).** Many local rerankers accept only a few hundred to about a thousand tokens and may cut longer input without an error. A chunk of 2000 characters with its context may take roughly 600-800 tokens; this is an estimate. With the tokenizer of `text-embedding-3-small`, the average chunk has 680 tokens and the largest 1,353. Before choosing a reranker, count the tokens of our chunks with its tokenizer, set the input length explicitly and, if needed, include the limit in the choice of chunk size.

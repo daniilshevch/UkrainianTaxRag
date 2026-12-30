@@ -10,7 +10,7 @@ Updated: 2026-12-30. Reasons for each choice are in [decisions.md](decisions.md)
 | 4 | UNLP PDF parser | done |
 | 5 | Indexing and search: embeddings, pgvector, BM25, RRF | done |
 | 6 | Search evaluation on UNLP | done |
-| 7 | Reranker | **next**, the plan needs approval |
+| 7 | Reranker | **in progress**: step 1 of 6 is done |
 | 8 | Answers with citations and refusal | |
 | 9 | Tax questions: collection, labels, evaluation | |
 | 10 | Long-context baseline, API and local models | |
@@ -66,3 +66,8 @@ Newest entries go to the end. "D" is the number of a decision in [decisions.md](
 - **Chunk size:** 1,000 characters chosen for UNLP out of 500, 1,000, 2,000 and 3,000, up to $0.0653 (D41). `5a84455`, `075c3a7`
 - **Final run on test:** page recall at 8,000 characters 0.765 -> 0.938, with options 0.841 -> 0.951, $0.0007 (D42). `04df1f1`
 - **Progress file** with this history. The plan of stage 7 (reranker) was shown and waits for approval. `e019942`
+
+### 2026-12-30: stage 7
+
+- **Plan approved.** Conditions: measure the speed on the CPU first and discuss Kaggle only if the full run takes more than a few hours; the libraries of the model are an optional group.
+- **Step 1, reranker interface:** a model only gives scores, the order is made by our code. `none` returns exactly the same results as the hybrid on all 235 dev questions in both modes. A perfect reranker over 50 candidates would raise recall@1 from 0.609 to 0.974 (D43).
