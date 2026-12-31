@@ -10,7 +10,7 @@ Updated: 2026-12-31. Reasons for each choice are in [decisions.md](decisions.md)
 | 4 | UNLP PDF parser | done |
 | 5 | Indexing and search: embeddings, pgvector, BM25, RRF | done |
 | 6 | Search evaluation on UNLP | done |
-| 7 | Reranker | **in progress**: steps 1-4 of 6 are done |
+| 7 | Reranker | **in progress**: steps 1-5 of 6 are done |
 | 8 | Answers with citations and refusal | |
 | 9 | Tax questions: collection, labels, evaluation | |
 | 10 | Long-context baseline, API and local models | |
@@ -79,4 +79,5 @@ Newest entries go to the end. "D" is the number of a decision in [decisions.md](
 ### 2026-12-31: stage 7
 
 - **Step 3, scores of the dev pairs:** a local reranker with a fixed version, and scores saved after each query. gte took 16 minutes and bge 37 for 9,400 pairs each, free of charge. Nothing is compared yet (D45). `c18354f`
-- **Step 4, comparison on dev:** bge with 20 candidates is the best. MRR@10 0.721 -> 0.839 and page recall at 8,000 characters 0.902 -> 0.936, with options 0.774 -> 0.864 and 0.923 -> 0.945, all four gains proven. gte is weaker (MRR 0.796 and 0.799). 50 candidates were not measured, because they could help only 4 to 6 questions of 235 (D46).
+- **Step 4, comparison on dev:** bge with 20 candidates is the best. MRR@10 0.721 -> 0.839 and page recall at 8,000 characters 0.902 -> 0.936, with options 0.774 -> 0.864 and 0.923 -> 0.945, all four gains proven. gte is weaker (MRR 0.796 and 0.799). 50 candidates were not measured, because they could help only 4 to 6 questions of 235 (D46). `0686f94`
+- **Step 5, errors and named points:** the first chunk is from the right document for 234 of 235 dev questions, and half of the 52 errors are one page away (D48). bge put the named point first in all 42 questions checked on the Tax Code, so a direct lookup by number is not added (D47).

@@ -449,7 +449,7 @@ Each entry records the decision, the alternatives and the reason for the choice.
 - **Fixed versions (Hugging Face commits):** gte `9ba3cad4568fc0c9299265c963d1eb11df23840d`, bge `953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e`.
 - **No code from the model page is run:** gte needs `trust_remote_code` only with `transformers` older than 5.18. We have 5.27.1, and the model was loaded with `trust_remote_code=False`. The version is fixed anyway, so that results can be repeated.
 - **Libraries:** `sentence-transformers` (with `torch`) is the optional group `rerank`: `uv sync --extra rerank`. The rest of the project works without it.
-- **Input length:** 1,024 tokens, set explicitly. The largest pair of dev has 603 tokens, so nothing is cut. The usual 512 from the model pages would cut about 0.1% of the pairs with options.
+- **Input length:** 1,024 tokens, set explicitly. The largest pair of dev has 603 tokens and the largest chunk of the laws 853, so nothing is cut. The usual 512 from the model pages would cut about 0.1% of the pairs with options.
 - **20 candidates first:** 235 questions in two modes make 9,400 pairs. 50 candidates are measured only if 20 are clearly worse with a real model.
 - **Speed on the CPU** (Ryzen 7 260, 8 threads, 12 random questions with 20 real chunks each). The rows with free memory are the ones to compare:
 
@@ -512,11 +512,59 @@ Each entry records the decision, the alternatives and the reason for the choice.
 - **Check:** recall@1, MRR and page recall were calculated again by separate code from the saved scores, with the same values.
 - **Known limits:** the best model was picked on dev, so its result there is slightly optimistic. The questions are about sport rules and medicines, not about taxes.
 
+## 47. No direct lookup of points named in a question, while bge is used
+
+- **Date:** 2026-12-31
+- **Question:** if someone asks about "п. 291.4", is ranking enough, or must the point be fetched by its number? The plan was to add the lookup only if fusion and the reranker do not put the point first.
+- **Decision:** no direct lookup now. bge put a chunk of the named point, subpoint or article first in all 42 questions checked.
+- **BM25 alone, all numbers of the Tax Code.** Generated questions like "Що передбачає п. 291.4 ПКУ?"; the share with a right chunk among the first k:
+
+| What is named | Questions | First | In 5 | In 10 | In 20 |
+|---|---|---|---|---|---|
+| point ("п. 291.4") | 1,722 | 0.949 | 0.996 | 0.998 | 0.998 |
+| subpoint ("пп. 291.4.2") | 2,075 | 0.313 | 0.615 | 0.966 | 0.990 |
+| article ("ст. 291") | 302 | 0.762 | 0.911 | 0.957 | 0.974 |
+| point of section XX ("п. 25 підрозділу 10 розділу XX") | 453 | 0.631 | 0.890 | 0.943 | 0.978 |
+
+- **bge over the first 10 of BM25:**
+
+| Questions | Number | First with BM25 | First with bge |
+|---|---|---|---|
+| written by hand, a topic and a point of articles 291-299 | 10 | 7 | 10 |
+| generated, random points | 14 | 14 | 14 |
+| generated, points and subpoints that BM25 does not put first | 10 | 0 | 10 |
+| generated, points of subsection 10 of section XX | 5 | 3 | 5 |
+| generated, articles that BM25 does not put first | 3 | 0 | 3 |
+
+- **Why not add it anyway:** a lookup needs rules for ambiguous numbers ("п. 25" exists in many places, the Social Contribution Law has its own numbering) and for points of up to 189 chunks. None of the 461 UNLP questions and none of the 5 sample questions of ZIR name a point.
+- **Known limits:** the candidates came from BM25, not from the hybrid, because vectors of new questions cost money and were not needed for a first answer. For one question ("ст. 1") no right chunk was among the 10, so one was added by hand; that checks the model, not the search. Only the first right chunk was checked: a long point has several, and all of them are among the first 5 of BM25 for 93% of points.
+- **When to return to it:** if the final system runs without a reranker, or if tax questions that name a point fail at stage 9.
+
+## 48. Errors of the search with bge on dev
+
+- **Date:** 2026-12-31
+- **What was checked:** the dev questions where the first chunk is not from the right page: 52 of 235 (43 with options). The 23 worst ones without options (right page after place 5 or outside 8,000 characters) were also read by hand.
+
+| The first chunk is from | Question | With options |
+|---|---|---|
+| the right page | 183 | 192 |
+| the next or the previous page | 27 | 23 |
+| another page of the right document | 24 | 20 |
+| another document | 1 | 0 |
+
+- **The document is almost never the problem:** it is right for 234 of 235 questions, and for all of them with options.
+- **Half of the errors are one page away.** If a neighbouring page counted as right, page recall at 8,000 characters would be 0.987 instead of 0.936 (with options 0.996 instead of 0.945). This is only a description of the errors, not a result: the neighbouring page does not always contain the answer.
+- **Seen by hand:**
+  - a list or a section continues on the next page, and its beginning, which names the topic, is on the page before;
+  - some labels look debatable: the correct answer is written word for word in the first chunk, but the label names the neighbouring page. For 8 of the 52 errors the first chunk contains the text of the answer, though for short answers this can be a coincidence;
+  - general questions fit many places of a document, for example questions about requirements for participants;
+  - different parts of one document have similar rules, for example for different variants of one sport.
+- **What follows:** nothing is changed in the search now. The idea with the best basis is to give the generator the neighbours of a found chunk; it belongs to stage 8 and is in the open questions. In the metric of the task a neighbouring page loses only 1/n_pages of the page score.
+
 ## Open questions
 
-- **Reranker input limit (reranking stage).** Many local rerankers accept only a few hundred to about a thousand tokens and may cut longer input without an error. A chunk of 2000 characters with its context may take roughly 600-800 tokens; this is an estimate. With the tokenizer of `text-embedding-3-small`, the average chunk has 680 tokens and the largest 1,353. Before choosing a reranker, count the tokens of our chunks with its tokenizer, set the input length explicitly and, if needed, include the limit in the choice of chunk size.
 - **Level names in the Social Contribution Law (before the generation stage).** Lawyers call "1." in article 4 of law 2464-17 a part ("ч. 1 ст. 4"), but our path says "п. 1". Citations would look wrong, so labels must depend on the document.
 - **Tax questions from ZIR (tax question stage).** The site returns 403 to scripts, so pages are saved by hand and only local files are parsed. The format of manually saved pages is not checked yet.
-- **Direct lookup of points named in a question (after the reranking stage).** Chunks that refer to a point may rank above the point itself: BM25 puts point 291.4 only fourth for "п. 291.4". If RRF and the reranker do not fix this, recognize explicit numbers in a question ("п. 291.4", "ст. 296") with a regular expression and fetch the chunks by their metadata, without ranking.
+- **Neighbours of a found chunk (generation stage).** Half of the search errors on dev are one page away (decision 48). Check whether adding the chunks before and after a found one helps the answer more than the same number of characters of further results.
 - **Everyday words (tax question stage).** Neither search connects "ФОП на спрощенці" with the simplified tax system: the top 5 of both has only excise rules and other sections. Consider rewriting a question into the words of the law.
 - **Chunk size for the laws (tax question stage).** UNLP prefers 1,000 characters, but the laws use 2,000. Compare both sizes on the tax questions; the new vectors for both laws cost about $0.06.
