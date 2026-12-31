@@ -1,6 +1,6 @@
 # Progress
 
-Updated: 2026-12-30. Reasons for each choice are in [decisions.md](decisions.md), numbers in [results](../results/README.md).
+Updated: 2026-12-31. Reasons for each choice are in [decisions.md](decisions.md), numbers in [results](../results/README.md).
 
 | # | Stage | Status |
 |---|---|---|
@@ -10,7 +10,7 @@ Updated: 2026-12-30. Reasons for each choice are in [decisions.md](decisions.md)
 | 4 | UNLP PDF parser | done |
 | 5 | Indexing and search: embeddings, pgvector, BM25, RRF | done |
 | 6 | Search evaluation on UNLP | done |
-| 7 | Reranker | **in progress**: steps 1 and 2 of 6 are done |
+| 7 | Reranker | **in progress**: steps 1-3 of 6 are done |
 | 8 | Answers with citations and refusal | |
 | 9 | Tax questions: collection, labels, evaluation | |
 | 10 | Long-context baseline, API and local models | |
@@ -72,3 +72,7 @@ Newest entries go to the end. "D" is the number of a decision in [decisions.md](
 - **Plan approved.** Conditions: measure the speed on the CPU first and discuss Kaggle only if the full run takes more than a few hours; the libraries of the model are an optional group.
 - **Step 1, reranker interface:** a model only gives scores, the order is made by our code. `none` returns exactly the same results as the hybrid on all 235 dev questions in both modes. A perfect reranker over 50 candidates would raise recall@1 from 0.609 to 0.974 (D43).
 - **Step 2, choice of models:** gte and bge were chosen for measuring, 20 candidates instead of 50. The libraries are the optional group `rerank`. On the CPU with other programs closed, gte needs 2.6 seconds per question and bge 6.1; full runs on dev take about 20 and 47 minutes, so Kaggle is not needed. The full run needs a separate approval (D44).
+
+### 2026-12-31: stage 7
+
+- **Step 3, scores of the dev pairs:** a local reranker with a fixed version, and scores saved after each query. gte took 16 minutes and bge 37 for 9,400 pairs each, free of charge. Nothing is compared yet (D45).

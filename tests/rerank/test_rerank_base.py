@@ -1,6 +1,7 @@
 import pytest
 
 from tax_rag.chunking.chunks import Chunk
+from tax_rag.rerank import local
 from tax_rag.rerank.base import RerankingRetriever, make_scorer, rerank
 from tax_rag.retrieval.results import SearchResult
 
@@ -100,5 +101,11 @@ def test_wrong_arguments_are_rejected():
         RerankingRetriever(FakeSearch("a"), None, candidates=0)
     with pytest.raises(ValueError, match="k must be positive"):
         RerankingRetriever(FakeSearch("a"), None).search("?", k=0)
-    with pytest.raises(ValueError, match="Unknown reranker 'other'"):
-        make_scorer("other")
+    for name in ("other", "local:model", "local:@abc", "api:model@abc"):
+        with pytest.raises(ValueError, match="Unknown reranker"):
+            make_scorer(name)
+
+
+def test_local_model_is_made_from_its_name_and_revision(monkeypatch):
+    monkeypatch.setattr(local, "CrossEncoderScorer", lambda *args: args)
+    assert make_scorer("local:org/model@abc") == ("org/model", "abc")

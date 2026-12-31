@@ -69,7 +69,16 @@ class RerankingRetriever:
 
 
 def make_scorer(name: str) -> PairScorer | None:
-    """Return the model named in RAG_RERANKER, or None for "none"."""
+    """Make the model named in RAG_RERANKER: "none" or "local:<model>@<revision>".
+
+    The revision is required, because the files behind a model name can change.
+    """
     if name == "none":
         return None
-    raise ValueError(f"Unknown reranker {name!r}: only 'none' is available now")
+    kind, _, rest = name.partition(":")
+    model, _, revision = rest.partition("@")
+    if kind != "local" or not model or not revision:
+        raise ValueError(f"Unknown reranker {name!r}: use 'none' or 'local:<model>@<revision>'")
+    from tax_rag.rerank.local import CrossEncoderScorer
+
+    return CrossEncoderScorer(model, revision)

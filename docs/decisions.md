@@ -464,6 +464,17 @@ Each entry records the decision, the alternatives and the reason for the choice.
 - **bfloat16 will be used for both:** it takes half of the memory, is about twice as fast and gave the same first place as float32 for all questions checked (12 for gte, 7 for bge). The largest difference of a score was 0.06.
 - **Kaggle is not needed:** both full runs take about 67 minutes together. The estimate comes from about a minute of work, so a long run may be slower when the processor gets hot.
 
+## 45. Scores of a local reranker are saved in a file
+
+- **Date:** 2026-12-31
+- **Decision:** `python -m tax_rag.evals.rerank_scores` lets a model read the candidates once and saves its scores in `data/rerank/`, one file per model and version. Comparisons then use the file (`SavedScores`), not the model. The model is named in `RAG_RERANKER` as `local:<model>@<revision>`; the revision is required.
+- **Alternatives:** run the model again in each experiment.
+- **Why:** one run takes from 15 to 40 minutes on this computer, and there will be several comparisons. A line is written after each query, so a stopped run continues from the same place. The file has hashes instead of texts, but it comes from UNLP data, so it is not committed.
+- **Result:** gte and bge scored all 9,400 dev pairs (235 questions, two modes, 20 candidates), none is missing. It took 16 minutes for gte (2.0 s per query) and 37 for bge (4.8 s), less than the estimate of 20 and 47.
+- **Check:** for one query the saved scores were compared with a plain calculation, one pair at a time: the difference is at most 0.016 and the first five places are the same.
+- **Known limits:** bfloat16 rounds the scores, so some of them are equal, and then the order of the search decides. The first place is shared in 1.3% of the queries for gte and 0.4% for bge. For gte, the first two scores differ by less than 0.06, the largest rounding error seen, in 11% of the queries, so small differences in recall@1 should not be trusted.
+- **Quality is not measured yet.**
+
 ## Open questions
 
 - **Reranker input limit (reranking stage).** Many local rerankers accept only a few hundred to about a thousand tokens and may cut longer input without an error. A chunk of 2000 characters with its context may take roughly 600-800 tokens; this is an estimate. With the tokenizer of `text-embedding-3-small`, the average chunk has 680 tokens and the largest 1,353. Before choosing a reranker, count the tokens of our chunks with its tokenizer, set the input length explicitly and, if needed, include the limit in the choice of chunk size.
