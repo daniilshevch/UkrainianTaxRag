@@ -440,6 +440,30 @@ Each entry records the decision, the alternatives and the reason for the choice.
 
 - **Plan for the model:** its libraries will be an optional group of dependencies. The speed on the CPU of this computer is measured first; Kaggle is discussed only if the full run takes more than a few hours.
 
+## 44. Two local rerankers are candidates, measured on the CPU first
+
+- **Date:** 2026-12-30
+- **Status:** the speed of both is measured. No model is chosen, because quality is not known yet.
+- **Candidates:** `Alibaba-NLP/gte-multilingual-reranker-base` (306M parameters, 0.6 GB) and `BAAI/bge-reranker-v2-m3` (568M, 2.3 GB). Both have the Apache 2.0 license and accept about 8,000 tokens.
+- **Left out:** `jina-reranker-v2-base-multilingual` has a non-commercial license. `mmarco-mMiniLMv2-L12` has room for only 514 tokens. `Qwen3-Reranker-0.6B` and `mxbai-rerank-base-v2` are decoder models, which are harder to use; they are kept in reserve.
+- **Fixed versions (Hugging Face commits):** gte `9ba3cad4568fc0c9299265c963d1eb11df23840d`, bge `953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e`.
+- **No code from the model page is run:** gte needs `trust_remote_code` only with `transformers` older than 5.18. We have 5.27.1, and the model was loaded with `trust_remote_code=False`. The version is fixed anyway, so that results can be repeated.
+- **Libraries:** `sentence-transformers` (with `torch`) is the optional group `rerank`: `uv sync --extra rerank`. The rest of the project works without it.
+- **Input length:** 1,024 tokens, set explicitly. The largest pair of dev has 603 tokens, so nothing is cut. The usual 512 from the model pages would cut about 0.1% of the pairs with options.
+- **20 candidates first:** 235 questions in two modes make 9,400 pairs. 50 candidates are measured only if 20 are clearly worse with a real model.
+- **Speed on the CPU** (Ryzen 7 260, 8 threads, 12 random questions with 20 real chunks each). The rows with free memory are the ones to compare:
+
+| Model | Number format | Other programs | Seconds per question | Full run, 9,400 pairs |
+|---|---|---|---|---|
+| gte | bfloat16 | closed, 6.4 GB free | 2.6 | **20 min** |
+| bge | bfloat16 | closed, 6.4 GB free | 6.1 | **47 min** (46 to 48) |
+| bge | float32 | closed | 11.8 (7 questions) | 95 min (93 to 97) |
+| gte | bfloat16 | Chrome and PyCharm open | 3.4 | 27 min (26 to 28) |
+| gte | float32 | Chrome and PyCharm open | 6.3 | 49 min |
+
+- **bfloat16 will be used for both:** it takes half of the memory, is about twice as fast and gave the same first place as float32 for all questions checked (12 for gte, 7 for bge). The largest difference of a score was 0.06.
+- **Kaggle is not needed:** both full runs take about 67 minutes together. The estimate comes from about a minute of work, so a long run may be slower when the processor gets hot.
+
 ## Open questions
 
 - **Reranker input limit (reranking stage).** Many local rerankers accept only a few hundred to about a thousand tokens and may cut longer input without an error. A chunk of 2000 characters with its context may take roughly 600-800 tokens; this is an estimate. With the tokenizer of `text-embedding-3-small`, the average chunk has 680 tokens and the largest 1,353. Before choosing a reranker, count the tokens of our chunks with its tokenizer, set the input length explicitly and, if needed, include the limit in the choice of chunk size.
