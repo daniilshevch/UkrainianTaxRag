@@ -478,7 +478,7 @@ Each entry records the decision, the alternatives and the reason for the choice.
 ## 46. bge with 20 candidates is the best reranker on dev
 
 - **Date:** 2026-12-31
-- **Status:** chosen on dev. Test is not measured yet, and `RAG_RERANKER` stays `none` until then.
+- **Status:** chosen on dev, confirmed on test in decision 49.
 - **Setup:** the final search of decision 42 finds 50 chunks, the model orders the first 20, and the others follow in the old order. 235 dev questions, 21 documents. `python -m tax_rag.evals.rerankers`, all numbers in `results/rerankers.jsonl`.
 
 | Reranker | Candidates | Recall@1 | Recall@5 | MRR@10 | Page at 8,000 chars | Answer at 8,000 chars |
@@ -560,6 +560,28 @@ Each entry records the decision, the alternatives and the reason for the choice.
   - general questions fit many places of a document, for example questions about requirements for participants;
   - different parts of one document have similar rules, for example for different variants of one sport.
 - **What follows:** nothing is changed in the search now. The idea with the best basis is to give the generator the neighbours of a found chunk; it belongs to stage 8 and is in the open questions. In the metric of the task a neighbouring page loses only 1/n_pages of the page score.
+
+## 49. bge is kept: result of the reranking stage on test
+
+- **Date:** 2026-12-31
+- **Decision:** the final search is the hybrid of decision 42 followed by `BAAI/bge-reranker-v2-m3` over the first 20 chunks. The model and the number of candidates were fixed on dev (decision 46) before test was scored, and only this variant was measured on test.
+- **Result on test** (226 questions, 20 documents), with 95% intervals of the change over documents:
+
+| Metric | None, question | bge, question | Change | None, with options | bge, with options | Change |
+|---|---|---|---|---|---|---|
+| Recall@1 | 0.673 | 0.814 | +0.142 (+0.083 to +0.193) | 0.717 | 0.850 | +0.133 (+0.076 to +0.192) |
+| Recall@5 | 0.872 | 0.947 | | 0.925 | 0.960 | |
+| MRR@10 | 0.765 | 0.874 | +0.109 (+0.070 to +0.150) | 0.808 | 0.899 | +0.091 (+0.056 to +0.128) |
+| Page at 8,000 chars | 0.938 | 0.965 | +0.026 (+0.004 to +0.056) | 0.951 | 0.969 | +0.018 (+0.004 to +0.034) |
+| Answer at 8,000 chars (119 questions) | 0.958 | 0.983 | +0.025 (0.000 to +0.056) | 0.983 | 1.000 | +0.017 (0.000 to +0.043) |
+
+- **The gain is like the one on dev** (MRR +0.118 and +0.090), so the choice was not an accident of the dev questions. The change of the answer metric is not proven.
+- **Mistakes:** the right page moved to first place for 42 questions and lost it for 10 (with options 40 and 10).
+- **By domain, question only:** all of the gain in page recall is in domain 2 (0.947 -> 0.993); domain 1 stays at 0.925. With options both grow a little.
+- **Check:** recall@1, MRR and page recall were calculated again by separate code with the same values. The rows without a reranker repeat the numbers of decision 42.
+- **Known limits:** this is the second look at test: the hybrid was measured on it in decision 42. No setting was changed after either look. The questions are not about taxes, so the reranker must be checked again at stage 9.
+- **The default stays `RAG_RERANKER=none`,** because the model needs the optional group `rerank` and about 5 seconds per question on the CPU. Evaluation runs name the model explicitly. Where it runs in the demo is decided before stage 11.
+- **The default number of candidates** in `RerankingRetriever` is now 20 instead of 50, as measured.
 
 ## Open questions
 

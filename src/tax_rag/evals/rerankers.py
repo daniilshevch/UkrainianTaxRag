@@ -1,8 +1,9 @@
 """Usage: python -m tax_rag.evals.rerankers <chunks> --rerankers <name> <name>
 
-Compares the hybrid search alone with the same search followed by each reranker, on UNLP
-dev. The scores must be saved before (`tax_rag.evals.rerank_scores`), so no model runs
-here. The names are written as in RAG_RERANKER.
+Compares the hybrid search alone with the same search followed by each reranker, on UNLP.
+The scores must be saved before (`tax_rag.evals.rerank_scores`), so no model runs here.
+The names are written as in RAG_RERANKER. The model is chosen on dev; `--split test` only
+checks the choice.
 """
 
 import argparse
@@ -25,7 +26,7 @@ from tax_rag.evals.rerank_scores import scores_path
 from tax_rag.evals.runs import append_runs, current_commit
 from tax_rag.evals.unlp import read_questions, split_documents
 from tax_rag.parsing.blocks import read_records
-from tax_rag.rerank.base import PairScorer, rerank
+from tax_rag.rerank.base import RERANK_CANDIDATES, PairScorer, rerank
 from tax_rag.rerank.saved import SavedScores
 from tax_rag.retrieval.bm25 import BM25Retriever
 from tax_rag.retrieval.dense import DenseRetriever
@@ -57,7 +58,8 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="python -m tax_rag.evals.rerankers")
     parser.add_argument("chunks", type=Path)
     parser.add_argument("--rerankers", nargs="+", required=True)
-    parser.add_argument("--candidates", type=int, nargs="+", default=[20])
+    parser.add_argument("--candidates", type=int, nargs="+", default=[RERANK_CANDIDATES])
+    parser.add_argument("--split", choices=("dev", "test"), default="dev")
     parser.add_argument(
         "--questions", type=Path, default=Path("research/raw/unlp_data_dev_questions.csv")
     )
@@ -80,7 +82,7 @@ def main(argv: list[str] | None = None) -> None:
     }
     questions = read_questions(args.questions)
     split = split_documents(questions)
-    questions = [q for q in questions if split[q.doc_id] == "dev"]
+    questions = [q for q in questions if split[q.doc_id] == args.split]
     checkable = [any(has_answer(q, chunk) for chunk in chunks) for q in questions]
     documents = [q.doc_id for q in questions]
     groups = {"answer": [d for d, ok in zip(documents, checkable, strict=True) if ok]}
@@ -88,11 +90,11 @@ def main(argv: list[str] | None = None) -> None:
     common = {
         "date": datetime.now().astimezone().isoformat(timespec="seconds"),
         "commit": current_commit(),
-        "dataset": "unlp-2026-dev",
+        "dataset": f"unlp-2026-{args.split}",
         "questions": len(questions),
         "questions_with_answer": sum(checkable),
     }
-    print(f"{len(questions)} dev questions, {sum(checkable)} with a checkable answer")
+    print(f"{args.split}: {len(questions)} questions, {sum(checkable)} with a checkable answer")
     variants = [(BASE, None)] + [(name, n) for n in args.candidates for name in scorers]
     runs = []
     for query, texts in {

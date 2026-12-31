@@ -9,8 +9,9 @@ import math
 from collections.abc import Sequence
 from typing import Protocol
 
-from tax_rag.retrieval.fusion import CANDIDATES
 from tax_rag.retrieval.results import Retriever, SearchResult
+
+RERANK_CANDIDATES = 20  # More are slower and could help only a few questions (decision 46)
 
 
 class PairScorer(Protocol):
@@ -49,7 +50,11 @@ class RerankingRetriever:
     """A search followed by a reranker. It is a `Retriever` too, so it fits everywhere."""
 
     def __init__(
-        self, retriever: Retriever, scorer: PairScorer | None, *, candidates: int = CANDIDATES
+        self,
+        retriever: Retriever,
+        scorer: PairScorer | None,
+        *,
+        candidates: int = RERANK_CANDIDATES,
     ) -> None:
         """Without a `scorer` the results of the search are returned unchanged."""
         if candidates < 1:

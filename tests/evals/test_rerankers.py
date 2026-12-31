@@ -91,6 +91,24 @@ def test_search_alone_and_the_reranker_are_measured_in_both_modes(project):
     assert "ставка" not in text and ".pdf" not in text  # Nothing from the questions
 
 
+def test_only_questions_of_the_chosen_split_are_measured(project, monkeypatch):
+    row = "1,d,2,Яка ставка?,роялті,2,3,4,5,6,A,y.pdf,2\n"  # In dev, without any scores
+    with (project / "q.csv").open("a", encoding="utf-8") as file:
+        file.write(row.replace("ставка", "тривалість"))
+    monkeypatch.setattr(command, "split_documents", lambda q: {"x.pdf": "test", "y.pdf": "dev"})
+    path = scores_path(project / "data/rerank", "local:a/b@1", project / "small.jsonl")
+    scores = SavedScores(path, LongestFirst())
+    question = command.read_questions(project / "q.csv")[0]
+    for query in (question.text, question.text_with_options):
+        scores.score(query, ["ставка ставка", "роялті, ставка та інше"])
+    arguments = ["small.jsonl", "--rerankers", "local:a/b@1", "--questions", "q.csv"]
+    command.main([*arguments, "--split", "test"])
+
+    lines = (project / "results/rerankers.jsonl").read_text(encoding="utf-8").splitlines()
+    assert {json.loads(line)["dataset"] for line in lines} == {"unlp-2026-test"}
+    assert {json.loads(line)["questions"] for line in lines} == {1}
+
+
 def test_a_missing_score_is_an_error(project):
     with pytest.raises(KeyError, match="no saved score"):
         command.main(["small.jsonl", "--rerankers", "local:a/b@1", "--questions", "q.csv"])

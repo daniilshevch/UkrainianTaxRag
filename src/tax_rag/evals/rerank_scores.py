@@ -16,7 +16,7 @@ from tax_rag.embeddings.files import load_vectors, model_folder
 from tax_rag.evals.question_vectors import SavedQuestions
 from tax_rag.evals.unlp import UnlpQuestion, read_questions, split_documents
 from tax_rag.parsing.blocks import read_records
-from tax_rag.rerank.base import make_scorer
+from tax_rag.rerank.base import RERANK_CANDIDATES, make_scorer
 from tax_rag.rerank.saved import SavedScores
 from tax_rag.retrieval.bm25 import BM25Retriever
 from tax_rag.retrieval.dense import DenseRetriever
@@ -37,7 +37,7 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="python -m tax_rag.evals.rerank_scores")
     parser.add_argument("chunks", type=Path)
     parser.add_argument("--split", choices=("dev", "test"), default="dev")
-    parser.add_argument("--candidates", type=int, default=20)
+    parser.add_argument("--candidates", type=int, default=RERANK_CANDIDATES)
     parser.add_argument("--limit", type=int, help="only the first questions, to try it out")
     parser.add_argument(
         "--questions", type=Path, default=Path("research/raw/unlp_data_dev_questions.csv")
