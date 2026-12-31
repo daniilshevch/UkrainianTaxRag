@@ -473,7 +473,44 @@ Each entry records the decision, the alternatives and the reason for the choice.
 - **Result:** gte and bge scored all 9,400 dev pairs (235 questions, two modes, 20 candidates), none is missing. It took 16 minutes for gte (2.0 s per query) and 37 for bge (4.8 s), less than the estimate of 20 and 47.
 - **Check:** for one query the saved scores were compared with a plain calculation, one pair at a time: the difference is at most 0.016 and the first five places are the same.
 - **Known limits:** bfloat16 rounds the scores, so some of them are equal, and then the order of the search decides. The first place is shared in 1.3% of the queries for gte and 0.4% for bge. For gte, the first two scores differ by less than 0.06, the largest rounding error seen, in 11% of the queries, so small differences in recall@1 should not be trusted.
-- **Quality is not measured yet.**
+- **Quality** is compared in decision 46.
+
+## 46. bge with 20 candidates is the best reranker on dev
+
+- **Date:** 2026-12-31
+- **Status:** chosen on dev. Test is not measured yet, and `RAG_RERANKER` stays `none` until then.
+- **Setup:** the final search of decision 42 finds 50 chunks, the model orders the first 20, and the others follow in the old order. 235 dev questions, 21 documents. `python -m tax_rag.evals.rerankers`, all numbers in `results/rerankers.jsonl`.
+
+| Reranker | Candidates | Recall@1 | Recall@5 | MRR@10 | Page at 8,000 chars | Answer at 8,000 chars |
+|---|---|---|---|---|---|---|
+| *question only* | | | | | | |
+| none | - | 0.609 | 0.877 | 0.721 | 0.902 | 0.980 |
+| gte | 20 | 0.706 | 0.906 | 0.796 | 0.928 | 0.980 |
+| **bge** | **20** | **0.779** | **0.902** | **0.839** | **0.936** | **0.980** |
+| gte | 10 | 0.698 | 0.889 | 0.784 | 0.911 | 0.980 |
+| bge | 10 | 0.766 | 0.885 | 0.821 | 0.911 | 0.980 |
+| *with options* | | | | | | |
+| none | - | 0.694 | 0.860 | 0.774 | 0.923 | 0.970 |
+| gte | 20 | 0.715 | 0.932 | 0.799 | 0.940 | 0.990 |
+| **bge** | **20** | **0.817** | **0.923** | **0.864** | **0.945** | **0.990** |
+| gte | 10 | 0.719 | 0.923 | 0.804 | 0.928 | 0.970 |
+| bge | 10 | 0.791 | 0.915 | 0.845 | 0.928 | 0.970 |
+
+- **Rule, set before the comparison:** a reranker stays only if MRR or page recall is better in both modes and the gain is proven in at least one, which means that the 95% interval over documents does not contain 0.
+
+| Change, 20 candidates | MRR@10, question | MRR@10, with options | Page at 8,000 chars, question | Page at 8,000 chars, with options |
+|---|---|---|---|---|
+| none -> gte | +0.075 (+0.035 to +0.115) | +0.025 (-0.027 to +0.075) | +0.025 (+0.008 to +0.047) | +0.017 (0.000 to +0.035) |
+| none -> bge | +0.118 (+0.079 to +0.154) | +0.090 (+0.047 to +0.129) | +0.034 (+0.005 to +0.064) | +0.021 (+0.008 to +0.036) |
+| gte -> bge | +0.043 (+0.022 to +0.064) | +0.065 (+0.035 to +0.092) | +0.009 (-0.009 to +0.029) | +0.004 (0.000 to +0.013) |
+
+- **Why bge:** both models pass the rule, but only bge is proven in both modes, and its MRR is proven better than that of gte. For page recall the two are not proven different.
+- **It also makes mistakes:** with bge the right page moved to first place for 48 questions and lost it for 8 (with options 41 and 12). With gte the numbers are 41 and 18 (29 and 24).
+- **50 candidates are not measured.** The right page is between places 21 and 50 for only 4 of 235 questions (6 with options), so page recall could grow by at most 0.017 (0.026), and the model would work 2.5 times longer. For another 6 questions the page is not among 50 at all.
+- **10 candidates** are twice as fast, but bge loses 0.018-0.019 of MRR and 0.017-0.025 of page recall. bge with 10 candidates should take about as long as gte with 20 (2.4 and 2.0 s, an estimate) and has a higher MRR, which is proven only with options (question +0.024, -0.004 to +0.053; with options +0.046, +0.011 to +0.079). This pair was compared separately and is not in the results file.
+- **Price of the choice:** about 5 seconds per question on this CPU. That is too slow for a pleasant demo, so the place where the model runs must be decided before stage 11.
+- **Check:** recall@1, MRR and page recall were calculated again by separate code from the saved scores, with the same values.
+- **Known limits:** the best model was picked on dev, so its result there is slightly optimistic. The questions are about sport rules and medicines, not about taxes.
 
 ## Open questions
 

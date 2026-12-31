@@ -25,11 +25,22 @@ The final search without one of its parts:
 - These numbers are only about search. They cannot be compared with the scores of the task, which also count the chosen answer.
 - The questions and PDF files have no license, so they are not in this repository.
 
+## Reranker, dev only
+
+A reranker reads the question together with each of the first 20 chunks and orders them again. Test is not measured yet, so these rows are not in the table above.
+
+| Reranker | MRR@10 | Page found | MRR@10, with options | Page found, with options |
+|---|---|---|---|---|
+| none | 0.721 | 0.902 | 0.774 | 0.923 |
+| gte-multilingual-reranker-base | 0.796 | 0.928 | 0.799 | 0.940 |
+| **bge-reranker-v2-m3** | **0.839** | **0.936** | **0.864** | **0.945** |
+
 | File | What is in it |
 |---|---|
 | `final.jsonl` | this table with all metrics, dev and test (`python -m tax_rag.evals.final`) |
 | `chunk_sizes.jsonl` | chunks of 500, 1,000, 2,000 and 3,000 characters, dev |
 | `fusion_grid.csv` | 330 settings of the hybrid search, dev |
+| `rerankers.jsonl` | two rerankers with 10 and 20 candidates, and the intervals of the changes, dev (`python -m tax_rag.evals.rerankers`) |
 | `search.jsonl` | the first comparisons of the searches, dev |
 
-The reasons for each choice are in [docs/decisions.md](../docs/decisions.md), decisions 35-42.
+The reasons for each choice are in [docs/decisions.md](../docs/decisions.md), decisions 35-46.

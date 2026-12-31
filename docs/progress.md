@@ -10,7 +10,7 @@ Updated: 2026-12-31. Reasons for each choice are in [decisions.md](decisions.md)
 | 4 | UNLP PDF parser | done |
 | 5 | Indexing and search: embeddings, pgvector, BM25, RRF | done |
 | 6 | Search evaluation on UNLP | done |
-| 7 | Reranker | **in progress**: steps 1-3 of 6 are done |
+| 7 | Reranker | **in progress**: steps 1-4 of 6 are done |
 | 8 | Answers with citations and refusal | |
 | 9 | Tax questions: collection, labels, evaluation | |
 | 10 | Long-context baseline, API and local models | |
@@ -26,6 +26,8 @@ Share of UNLP test questions with a chunk of the right page in the first 8,000 c
 | BM25, words as written (start) | 0.765 | 0.841 |
 | Final hybrid | **0.938** | **0.951** |
 
+The reranker is not included yet: it has been measured only on dev (question only: page recall 0.902 -> 0.936, MRR@10 0.721 -> 0.839).
+
 Quality on tax questions has not been measured yet (stage 9).
 
 ## Money
@@ -36,6 +38,7 @@ About $0.15 of the $5 limit, all of it for embeddings.
 
 - **After 2027-01-01:** download the new revision of the Tax Code, then parse, chunk, embed and load it.
 - **Before stage 9:** save five trial pages of ZIR by hand.
+- **Before stage 11:** decide where the reranker runs in the demo, because bge needs about 5 seconds per question on the CPU.
 - **Stage 9:** compare chunks of 1,000 and 2,000 characters on the laws.
 - Other open questions are at the end of [decisions.md](decisions.md).
 
@@ -75,4 +78,5 @@ Newest entries go to the end. "D" is the number of a decision in [decisions.md](
 
 ### 2026-12-31: stage 7
 
-- **Step 3, scores of the dev pairs:** a local reranker with a fixed version, and scores saved after each query. gte took 16 minutes and bge 37 for 9,400 pairs each, free of charge. Nothing is compared yet (D45).
+- **Step 3, scores of the dev pairs:** a local reranker with a fixed version, and scores saved after each query. gte took 16 minutes and bge 37 for 9,400 pairs each, free of charge. Nothing is compared yet (D45). `c18354f`
+- **Step 4, comparison on dev:** bge with 20 candidates is the best. MRR@10 0.721 -> 0.839 and page recall at 8,000 characters 0.902 -> 0.936, with options 0.774 -> 0.864 and 0.923 -> 0.945, all four gains proven. gte is weaker (MRR 0.796 and 0.799). 50 candidates were not measured, because they could help only 4 to 6 questions of 235 (D46).
