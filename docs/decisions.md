@@ -643,6 +643,21 @@ Each entry records the decision, the alternatives and the reason for the choice.
 - **Effect:** labels change in 148 of 202 chunks of the Social Contribution Law and in 3 of 3,922 chunks of the Tax Code (article 346-1, which has plain numbers too). Texts and ids stay the same.
 - **Not applied to the data yet:** the chunks and vectors are made again together with the new revision of the Tax Code (step 1).
 
+## 54. Sentences without a proof are counted
+
+- **Date:** 2027-01-01
+- **Problem:** when a quote is not valid, its mark is removed, but the sentence stays in the answer and may be invented.
+- **Decision:** each sentence of an answer gets a status: `proven` (at least one of its marks has a valid quote), `failed` (it has marks, but no valid quote) or `unmarked` (no source is named). The metric is the share of sentences that are not proven, with both parts shown separately, and the share of answers that have such a sentence. Refusals are not counted.
+
+      unproven sentences = (failed + unmarked) / all sentences
+
+- **Why `unmarked` is counted too:** a statement without any source is as dangerous as one with an invented quote.
+- **What the user sees:** the sentence stays, with the mark "(не підтверджено)".
+  - Alternatives: remove the sentence; refuse the whole answer; ask the model once more; a format where each statement has its own quotes.
+  - Why: removing is dangerous in law. If the lost sentence is an exception ("крім платників ПДВ"), the rest becomes wrong and still looks proven. One repeated request will be added only if the metric shows that it is needed.
+- **Check:** the splitting was read by eye on five answers of ZIR with many references such as "п. 296.3 ст. 296 ПКУ"; no sentence was cut inside.
+- **Known limits:** `proven` means that a real quote stands behind the sentence, not that the sentence follows from it. The number is a little too high for honest phrases such as "the sources do not say this" and for introductions of lists, which need no source.
+
 ## Open questions
 
 - **Tax questions from ZIR (tax question stage).** The site returns 403 to scripts, so pages are saved by hand and only local files are parsed. The format of manually saved pages is not checked yet.

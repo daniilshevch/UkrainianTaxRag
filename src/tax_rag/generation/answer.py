@@ -6,7 +6,6 @@ The model only points to a source and copies a quote. Everything that the user s
 the source, such as its path and date, is taken from the chunk, so it cannot be invented.
 """
 
-import re
 from collections.abc import Sequence
 from enum import StrEnum
 
@@ -14,10 +13,11 @@ from pydantic import BaseModel, Field
 
 from tax_rag.chunking.chunks import Chunk
 from tax_rag.generation.quotes import find_quote
+from tax_rag.generation.sentences import Sentence, Support, check_sentences, drop_marks
 from tax_rag.parsing.blocks import Record
 
 REFUSAL = "У наданих документах немає відповіді на це питання."
-_MARK = re.compile(r" ?\[(\d+)\]")
+UNPROVEN = "(не підтверджено)"
 
 
 class Quote(BaseModel):
@@ -48,9 +48,26 @@ class Citation(Record):
 
 class Answer(Record):
     text: str
+    sentences: tuple[Sentence, ...] = ()  # The same text, with the support of each sentence
     citations: tuple[Citation, ...] = ()
     rejected: tuple[str, ...] = ()  # Quotes that are not in their source, for analysis
     refusal: Refusal | None = None
+
+    @property
+    def marked_text(self) -> str:
+        """The text for the user, with a warning after each sentence without a proof.
+
+        Such a sentence is not removed: it may be an exception from the rule, and without
+        it the rest would be wrong and still look proven.
+        """
+        parts, start = [], 0
+        for sentence in self.sentences:
+            end = self.text.index(sentence.text, start) + len(sentence.text)
+            parts.append(self.text[start:end])
+            if sentence.support is not Support.PROVEN:
+                parts.append(f" {UNPROVEN}")
+            start = end
+        return "".join(parts) + self.text[start:]
 
 
 def check_answer(answer: ModelAnswer, sources: Sequence[Chunk]) -> Answer:
@@ -77,13 +94,10 @@ def check_answer(answer: ModelAnswer, sources: Sequence[Chunk]) -> Answer:
         refusal = Refusal.NO_VALID_QUOTE
     if refusal:
         return Answer(text=REFUSAL, rejected=tuple(rejected), refusal=refusal)
+    text, proven = answer.answer.strip(), {c.source for c in citations}
     return Answer(
-        text=_drop_marks(answer.answer.strip(), {c.source for c in citations}),
+        text=drop_marks(text, proven),
+        sentences=check_sentences(text, proven),
         citations=tuple(citations),
         rejected=tuple(rejected),
     )
-
-
-def _drop_marks(text: str, proven: set[int]) -> str:
-    """Remove marks like [3] if source 3 has no valid quote: they would look like a proof."""
-    return _MARK.sub(lambda mark: mark[0] if int(mark[1]) in proven else "", text)

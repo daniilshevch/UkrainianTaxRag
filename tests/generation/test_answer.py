@@ -1,5 +1,6 @@
 from tax_rag.chunking.chunks import Chunk
 from tax_rag.generation.answer import REFUSAL, ModelAnswer, Quote, Refusal, check_answer
+from tax_rag.generation.sentences import Support
 
 
 def make_chunk(name, text, context=""):
@@ -34,6 +35,7 @@ def test_an_invented_quote_and_its_mark_are_removed():
     assert result.text == "Ставка 3% [1]. Подають щомісяця."
     assert [c.source for c in result.citations] == [1]
     assert result.rejected == ("Декларацію подають щомісяця",)
+    assert [s.support for s in result.sentences] == [Support.PROVEN, Support.FAILED]
 
 
 def test_a_quote_must_be_in_the_named_source():
@@ -62,3 +64,13 @@ def test_the_model_may_refuse():
 def test_the_same_quote_is_shown_once():
     quote = (1, "3 відсотки доходу платника")
     assert len(answer("Ставка 3% [1].", quote, quote).citations) == 1
+
+
+def test_sentences_without_a_proof_are_shown_with_a_warning():
+    text = "Ставка 3% [1].\n- Подають щомісяця. [2]\n- Можна онлайн. Ставка 3% [1]."
+    result = answer(text, (1, "3 відсотки доходу платника"))
+    assert result.marked_text == (
+        "Ставка 3% [1].\n- Подають щомісяця. (не підтверджено)\n"
+        "- Можна онлайн. (не підтверджено) Ставка 3% [1]."
+    )
+    assert answer("Ставка 3%.").marked_text == REFUSAL

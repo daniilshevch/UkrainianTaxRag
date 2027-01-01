@@ -102,4 +102,5 @@ Newest entries go to the end. "D" is the number of a decision in [decisions.md](
 - **Plan approved.** Full UNLP runs move to an open model in Google Colab, the API gets 30 questions, and the judge reads about 50 answers (D50). Three local models are candidates (D51).
 - **New revision of the Tax Code:** at 12:50 the API of the Rada answered with the server error 500 to a request for the list of revisions. Nothing was downloaded; the next try is after 20:00.
 - **`gpt-6-luna`** replaces `gpt-5.4-nano` in the comparison, because the latter is shut down in April (D50). `e82709e`
-- **Step 2, answer format:** the prompt, the format of an answer and a check of each quote by code (D52). Parts of articles are now called "ч." (D53). No model was called, free of charge.
+- **Step 2, answer format:** the prompt, the format of an answer and a check of each quote by code (D52). Parts of articles are now called "ч." (D53). No model was called, free of charge. `d9a3bcd`
+- **Metric of sentences without a proof** (D54). The user sees such a sentence with the mark "(не підтверджено)".
