@@ -1,6 +1,6 @@
 # Progress
 
-Updated: 2026-12-31. Reasons for each choice are in [decisions.md](decisions.md), numbers in [results](../results/README.md).
+Updated: 2027-01-01. Reasons for each choice are in [decisions.md](decisions.md), numbers in [results](../results/README.md).
 
 | # | Stage | Status |
 |---|---|---|
@@ -11,7 +11,7 @@ Updated: 2026-12-31. Reasons for each choice are in [decisions.md](decisions.md)
 | 5 | Indexing and search: embeddings, pgvector, BM25, RRF | done |
 | 6 | Search evaluation on UNLP | done |
 | 7 | Reranker | done |
-| 8 | Answers with citations and refusal | |
+| 8 | Answers with citations and refusal | **in progress**: plan approved |
 | 9 | Tax questions: collection, labels, evaluation | |
 | 10 | Long-context baseline, API and local models | |
 | 11 | API, frontend, demo | |
@@ -31,13 +31,25 @@ The reranker also puts the right page first more often: 0.673 -> 0.814, with opt
 
 Quality on tax questions has not been measured yet (stage 9).
 
+## Plan of stage 8
+
+| # | Step | Cost | Status |
+|---|---|---|---|
+| 1 | New revision of the Tax Code: download, parse, compare with the old one, vectors | up to $0.06 | waits for the API of the Rada |
+| 2 | Answer format and prompt, check of quotes, correct names of points of the Social Contribution Law | $0 | |
+| 3 | Cost record with a stop before the limit, first answers to about 5 tax questions | up to $0.05 | |
+| 4 | About 20 trial tax questions, 8 of them without an answer in the documents | about $0.20 | |
+| 5 | 30 UNLP dev questions through the API: two models, 8,000 and 4,000 characters | about $0.24 | |
+| 6 | Judge of faithfulness on about 50 answers | about $0.20 | |
+| 7 | Full UNLP runs with a local model in Colab: three models on dev, the best one on test | $0 | |
+
 ## Money
 
-About $0.15 of the $5 limit, all of it for embeddings.
+About $0.15 of the $5 limit, all of it for embeddings. The goal is about $2 for the whole project; the present estimate is $2.1-2.4.
 
 ## To do later
 
-- **After 2027-01-01:** download the new revision of the Tax Code, then parse, chunk, embed and load it.
+- **Now (step 1 of stage 8):** download the new revision of the Tax Code, then parse, chunk, embed and load it.
 - **Before stage 9:** save five trial pages of ZIR by hand.
 - **Before stage 11:** decide where the reranker runs in the demo, because bge needs about 5 seconds per question on the CPU.
 - **Stage 9:** compare chunks of 1,000 and 2,000 characters on the laws.
@@ -82,4 +94,10 @@ Newest entries go to the end. "D" is the number of a decision in [decisions.md](
 - **Step 3, scores of the dev pairs:** a local reranker with a fixed version, and scores saved after each query. gte took 16 minutes and bge 37 for 9,400 pairs each, free of charge. Nothing is compared yet (D45). `c18354f`
 - **Step 4, comparison on dev:** bge with 20 candidates is the best. MRR@10 0.721 -> 0.839 and page recall at 8,000 characters 0.902 -> 0.936, with options 0.774 -> 0.864 and 0.923 -> 0.945, all four gains proven. gte is weaker (MRR 0.796 and 0.799). 50 candidates were not measured, because they could help only 4 to 6 questions of 235 (D46). `0686f94`
 - **Step 5, errors and named points:** the first chunk is from the right document for 234 of 235 dev questions, and half of the 52 errors are one page away (D48). bge put the named point first in all 42 questions checked on the Tax Code, so a direct lookup by number is not added (D47). `dce2bf5`
-- **Step 6, one run on test:** the choice of dev is confirmed. MRR@10 0.765 -> 0.874 and page recall at 8,000 characters 0.938 -> 0.965, with options 0.808 -> 0.899 and 0.951 -> 0.969, all four gains proven. bge is kept (D49). **Stage 7 is finished**, free of charge.
+- **Step 6, one run on test:** the choice of dev is confirmed. MRR@10 0.765 -> 0.874 and page recall at 8,000 characters 0.938 -> 0.965, with options 0.808 -> 0.899 and 0.951 -> 0.969, all four gains proven. bge is kept (D49). **Stage 7 is finished**, free of charge. `d0e0391`
+- **Push** of 13 commits, after a check of the whole history.
+
+### 2027-01-01: stage 8
+
+- **Plan approved.** Full UNLP runs move to an open model in Google Colab, the API gets 30 questions, and the judge reads about 50 answers (D50). Three local models are candidates (D51).
+- **New revision of the Tax Code:** at 12:50 the API of the Rada answered with the server error 500 to a request for the list of revisions. Nothing was downloaded; the next try is after 20:00.

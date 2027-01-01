@@ -583,6 +583,43 @@ Each entry records the decision, the alternatives and the reason for the choice.
 - **The default stays `RAG_RERANKER=none`,** because the model needs the optional group `rerank` and about 5 seconds per question on the CPU. Evaluation runs name the model explicitly. Where it runs in the demo is decided before stage 11.
 - **The default number of candidates** in `RerankingRetriever` is now 20 instead of 50, as measured.
 
+## 50. Plan of the generation stage: answer format, models, budget
+
+- **Date:** 2027-01-01
+- **Status:** agreed, nothing is measured yet.
+- **The new revision of the Tax Code comes first,** because the assistant must cite the law in force. The old revision is kept.
+- **Structured answer:** the model returns the answer, a list of citations (number of the chunk and a word for word quote) and a mark "no answer in the documents". Code checks each quote against the text of the chunk; an answer without a valid citation becomes a refusal.
+  - Alternative: plain text with marks like [1]. It is easier to stream to the chat, but harder to check.
+- **Full UNLP runs use an open model on a free Google Colab GPU (T4, 16 GB),** not the API and not Kaggle.
+  - Why: it is free, and the task allowed only open models, so the comparison with the participants is fairer.
+  - Answers are saved to Google Drive after each portion of questions, and a new session continues from the same place. A free session lasts at most 12 hours, and neither a GPU nor the time is guaranteed.
+  - UNLP data stay on a private Google Drive and never get into git.
+- **The API gets only 30 UNLP dev questions:** `gpt-5.4-mini` against `gpt-6-luna`, and 8,000 against 4,000 characters of context.
+  - Why not `gpt-5.4-nano`: it is shut down on 2027-04-01, so the result could not be repeated later. `gpt-6-luna` is its replacement and costs half as much ($0.10 / $0.50 per million tokens against $0.20 / $1.25).
+  - `gpt-6-luna` thinks before answering by default (effort "medium"), `gpt-5.4-mini` does not. The effort must be set explicitly, otherwise the comparison is unfair and the cost is higher than planned.
+- **The judge of faithfulness reads about 50 answers,** not all of them.
+- **Batch API** (half the price) is for full runs through the API. There are none at this stage any more, so its module is written when stage 9 needs it.
+- **Cost limit in code:** each paid run writes its tokens and cost to one file, and a run stops before the total reaches a limit.
+- **Expected cost:** about $0.75 for this stage: tax questions $0.31, UNLP $0.24, judge $0.20. For the whole project $2.1-2.4. The numbers of tokens are estimates until the first real answers.
+
+## 51. Candidates for the local generator
+
+- **Date:** 2027-01-01
+- **Status:** three candidates, none has been run yet.
+
+| Model | Size of the 4-bit file | License | Ukrainian |
+|---|---|---|---|
+| `INSAIT-Institute/MamayLM-Gemma-3-12B-IT-v2.0-GGUF` (Q4_K_M) | 7.3 GB | Gemma Terms of Use | made for Ukrainian |
+| `google/gemma-4-12B-it-qat-q4_0-gguf` | 7.0 GB | Apache 2.0 | general multilingual model; trained with 4-bit use in mind |
+| `Qwen/Qwen3.5-9B` (Q4_K_M made by `unsloth`) | 5.7 GB | Apache 2.0 | general multilingual model, 201 languages declared |
+
+- **In reserve:** `lapa-llm/lapa-v0.1.2-instruct-GGUF` (12B, 7.3 GB, Gemma license), also made for Ukrainian.
+- **Library:** `llama.cpp` with GGUF files for all three. T4 has no bfloat16, and Gemma 3 is known to be unstable in float16: numbers inside the model grow over the limit of the format. The second place of the task ran MamayLM 12B v1.0 in 4 bits with `llama.cpp` on one GPU. This must be checked on our side with a few questions first.
+- **How one is chosen:** all three run on dev, which is free. Only the winner runs on test, once.
+- **Published results** (private leaderboard of the task): 0.9598 first place, 0.9420 second, 0.9411 third, 0.8095 tenth. The first place used Qwen3-32B in 4 bits, a much larger model, and two T4 cards.
+- **Our score cannot be compared with them directly:** the hidden test has about 2,100 questions and a third, military domain. We have only the 461 open questions. The Kaggle leaderboard is open for further submissions, so an exact comparison is possible later.
+- **Source:** the papers of the task, [overview](https://aclanthology.org/2026.unlp-1.22/), [first place](https://aclanthology.org/2026.unlp-1.20/), [second place](https://arxiv.org/abs/2604.22095).
+
 ## Open questions
 
 - **Level names in the Social Contribution Law (before the generation stage).** Lawyers call "1." in article 4 of law 2464-17 a part ("ч. 1 ст. 4"), but our path says "п. 1". Citations would look wrong, so labels must depend on the document.
