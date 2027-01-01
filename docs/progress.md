@@ -107,3 +107,5 @@ Newest entries go to the end. "D" is the number of a decision in [decisions.md](
 - **Cost record** with a limit of $2.50 for the whole project (D55). `d989b7b`
 - **Answers to UNLP questions:** prompts, runner and metric of the task, the same for the API and a local model, and a notebook for Colab (D56). Only a fake server was asked. `78f806b`
 - **Step 5, 30 UNLP questions through the API:** gpt-5.4-mini and gpt-6-luna with 8,000 characters both 0.994, with 4,000 characters 0.977 and 0.994; $0.1589. The questions are too easy to choose a model with them (D57).
+- **First start of the notebook in Colab:** the package, `llama.cpp` and the model were installed, but the server could not take port 8080, which was already in use there. The notebook uses 18080 now.
+- **Second model in the same session:** the notebook did not stop the server of the first model, and the memory of the session ran out. It stops the old server before the download now.
