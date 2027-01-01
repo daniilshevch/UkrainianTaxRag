@@ -20,16 +20,15 @@ REFUSAL = "У наданих документах немає відповіді 
 UNPROVEN = "(не підтверджено)"
 
 
+# These two classes are the format for the model. It sees the names and the descriptions, and
+# would see a docstring too, so they have none.
 class Quote(BaseModel):
-    """The descriptions are sent to the model as a part of the format."""
-
     source: int = Field(description="Номер джерела")
     text: str = Field(description="Дослівний уривок із тексту цього джерела")
 
 
 class ModelAnswer(BaseModel):
-    """What the model returns. Quotes come first: it finds the evidence, then answers."""
-
+    # Quotes come first: the model finds the evidence, then answers.
     quotes: list[Quote] = Field(description="Уривки, на яких ґрунтується відповідь")
     has_answer: bool = Field(description="Чи є в джерелах відповідь на питання")
     answer: str = Field(description="Відповідь із номерами джерел [1]; порожня, якщо її немає")

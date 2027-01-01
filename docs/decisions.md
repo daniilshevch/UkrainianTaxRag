@@ -658,6 +658,30 @@ Each entry records the decision, the alternatives and the reason for the choice.
 - **Check:** the splitting was read by eye on five answers of ZIR with many references such as "п. 296.3 ст. 296 ПКУ"; no sentence was cut inside.
 - **Known limits:** `proven` means that a real quote stands behind the sentence, not that the sentence follows from it. The number is a little too high for honest phrases such as "the sources do not say this" and for introductions of lists, which need no source.
 
+## 55. Every paid request is written down and checked against a limit
+
+- **Date:** 2027-01-01
+- **Decision:** `results/costs.jsonl` gets one line for each paid request, at once. Before a request its largest possible cost is added to everything spent so far; if the sum is over `RAG_BUDGET`, nothing is sent. A run can also have its own limit (`--max-cost`). `python -m tax_rag.costs` shows the total.
+- **Limit:** $2.50 for the whole project, a little above the estimate of $2.1-2.4. It can be changed in `.env`. Without `RAG_BUDGET` no paid run starts.
+- **Alternatives:** count the money after a run; rely only on the limit in the account of the provider. The first notices a mistake too late, the second stops all projects of the account.
+- **Why the largest cost and not the expected one:** several requests are on the way at the same time, and the length of an answer is not known before it comes.
+- **Money spent earlier** ($0.1444, decisions 30, 35, 41 and 42) is the first line of the file.
+- **Prices are settings** (`RAG_LLM_PRICES`), because model names must not be in the code.
+- **Known limits:** the search command (`python -m tax_rag.retrieval`) is not counted: one question costs less than $0.000001. A request lost by the network may be charged by the provider and is not seen here, so the total must be compared with the account from time to time.
+
+## 56. One set of prompts for the API and for the local model
+
+- **Date:** 2027-01-01
+- **Status:** the code is ready and was tried with a fake server. No real model has answered yet, and the notebook has not been run in Colab.
+- **Three steps:** `unlp_tasks` does the search and writes ready prompts to a file, `unlp_answers` sends them to a model and saves raw answers, `unlp_scores` counts the metrics. Only the second step runs in Colab.
+- **Why:** Colab needs no documents, vectors or database, both kinds of models get exactly the same text, and a new metric does not need new answers. The file with prompts has no right answers, so they cannot leak to a model.
+- **Server:** the ready CUDA build of `llama.cpp` (version b13880) has the same interface as the API, so the same code talks to both.
+- **Format:** the model returns quotes and one letter. It must always choose, because the task gives no points for a refusal.
+- **Predicted page:** the page of the first valid quote, or of the best chunk if no quote is valid. The score for always taking the best chunk is shown next to it, to see whether the quotes help.
+- **A cut answer is saved and counted as unreadable.** The library raised an error in this case, and the cost of the paid answer was lost; this was found with the fake server.
+- **The sample of 30 questions** has the same share of domains as dev, is chosen by a hash of the id and never changes. With 30 questions one answer is 3.3 points of accuracy, so only large differences can be trusted.
+- **Two search modes:** the API gets the query with options, as agreed; the local model, which is free, gets both modes. The prompt always has the options.
+
 ## Open questions
 
 - **Tax questions from ZIR (tax question stage).** The site returns 403 to scripts, so pages are saved by hand and only local files are parsed. The format of manually saved pages is not checked yet.

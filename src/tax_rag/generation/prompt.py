@@ -45,9 +45,12 @@ def within_budget(chunks: Sequence[Chunk], max_chars: int = CONTEXT_CHARS) -> li
 
 def build_prompt(question: str, sources: Sequence[Chunk]) -> list[tuple[str, str]]:
     """Return the messages for a chat model. Sources are numbered from 1, the best first."""
-    parts = [_format_source(number, chunk) for number, chunk in enumerate(sources, start=1)]
-    parts.append(f"Питання: {question.strip()}")
-    return [("system", INSTRUCTIONS), ("human", "\n\n".join(parts))]
+    text = f"{format_sources(sources)}\n\nПитання: {question.strip()}"
+    return [("system", INSTRUCTIONS), ("human", text)]
+
+
+def format_sources(sources: Sequence[Chunk]) -> str:
+    return "\n\n".join(_format_source(number, chunk) for number, chunk in enumerate(sources, 1))
 
 
 def _format_source(number: int, chunk: Chunk) -> str:

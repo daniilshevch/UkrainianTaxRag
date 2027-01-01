@@ -37,11 +37,11 @@ Quality on tax questions has not been measured yet (stage 9).
 |---|---|---|---|
 | 1 | New revision of the Tax Code: download, parse, compare with the old one, vectors | up to $0.06 | waits for the API of the Rada; also new chunks and vectors of the Social Contribution Law (D53) |
 | 2 | Answer format and prompt, check of quotes, correct names of points of the Social Contribution Law | $0 | done |
-| 3 | Cost record with a stop before the limit, first answers to about 5 tax questions | up to $0.05 | |
+| 3 | Cost record with a stop before the limit, first answers to about 5 tax questions | up to $0.05 | the cost record is done |
 | 4 | About 20 trial tax questions, 8 of them without an answer in the documents | about $0.20 | |
-| 5 | 30 UNLP dev questions through the API: two models, 8,000 and 4,000 characters | about $0.24 | |
+| 5 | 30 UNLP dev questions through the API: two models, 8,000 and 4,000 characters | about $0.20, at most $0.39 | the code is ready, waits for approval |
 | 6 | Judge of faithfulness on about 50 answers | about $0.20 | |
-| 7 | Full UNLP runs with a local model in Colab: three models on dev, the best one on test | $0 | |
+| 7 | Full UNLP runs with a local model in Colab: three models on dev, the best one on test | $0 | the notebook is ready, not run yet |
 
 ## Money
 
@@ -103,4 +103,6 @@ Newest entries go to the end. "D" is the number of a decision in [decisions.md](
 - **New revision of the Tax Code:** at 12:50 the API of the Rada answered with the server error 500 to a request for the list of revisions. Nothing was downloaded; the next try is after 20:00.
 - **`gpt-6-luna`** replaces `gpt-5.4-nano` in the comparison, because the latter is shut down in April (D50). `e82709e`
 - **Step 2, answer format:** the prompt, the format of an answer and a check of each quote by code (D52). Parts of articles are now called "ч." (D53). No model was called, free of charge. `d9a3bcd`
-- **Metric of sentences without a proof** (D54). The user sees such a sentence with the mark "(не підтверджено)".
+- **Metric of sentences without a proof** (D54). The user sees such a sentence with the mark "(не підтверджено)". `c030b3f`
+- **Cost record** with a limit of $2.50 for the whole project (D55).
+- **Answers to UNLP questions:** prompts, runner and metric of the task, the same for the API and a local model, and a notebook for Colab (D56). Only a fake server was asked.

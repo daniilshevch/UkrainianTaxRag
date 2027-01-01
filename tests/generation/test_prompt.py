@@ -1,6 +1,7 @@
 from datetime import date
 
 from tax_rag.chunking.chunks import Chunk
+from tax_rag.generation.choice import build_choice_prompt
 from tax_rag.generation.prompt import INSTRUCTIONS, build_prompt, within_budget
 
 
@@ -38,3 +39,12 @@ def test_chunks_are_taken_in_order_while_they_fit():
     assert within_budget(chunks, 110) == chunks[:3]
     assert within_budget(chunks, 10) == chunks[:1]  # Something must be read
     assert within_budget([], 10) == []
+
+
+def test_a_choice_prompt_has_the_options_after_the_question():
+    options = {"A": "3%", "B": "5%"}
+    (_, rules), (_, text) = build_choice_prompt("Яка ставка?", options, [make_chunk("Текст 5%")])
+    assert "від A до F" in rules
+    assert text == (
+        "Джерело [1]\nТекст:\nТекст 5%\n\nПитання: Яка ставка?\n\nВаріанти:\nA. 3%\nB. 5%"
+    )
