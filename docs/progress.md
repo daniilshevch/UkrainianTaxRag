@@ -11,7 +11,7 @@ Updated: 2027-01-01. Reasons for each choice are in [decisions.md](decisions.md)
 | 5 | Indexing and search: embeddings, pgvector, BM25, RRF | done |
 | 6 | Search evaluation on UNLP | done |
 | 7 | Reranker | done |
-| 8 | Answers with citations and refusal | **in progress**: plan approved |
+| 8 | Answers with citations and refusal | **in progress**: step 2 of 7 is done |
 | 9 | Tax questions: collection, labels, evaluation | |
 | 10 | Long-context baseline, API and local models | |
 | 11 | API, frontend, demo | |
@@ -35,8 +35,8 @@ Quality on tax questions has not been measured yet (stage 9).
 
 | # | Step | Cost | Status |
 |---|---|---|---|
-| 1 | New revision of the Tax Code: download, parse, compare with the old one, vectors | up to $0.06 | waits for the API of the Rada |
-| 2 | Answer format and prompt, check of quotes, correct names of points of the Social Contribution Law | $0 | |
+| 1 | New revision of the Tax Code: download, parse, compare with the old one, vectors | up to $0.06 | waits for the API of the Rada; also new chunks and vectors of the Social Contribution Law (D53) |
+| 2 | Answer format and prompt, check of quotes, correct names of points of the Social Contribution Law | $0 | done |
 | 3 | Cost record with a stop before the limit, first answers to about 5 tax questions | up to $0.05 | |
 | 4 | About 20 trial tax questions, 8 of them without an answer in the documents | about $0.20 | |
 | 5 | 30 UNLP dev questions through the API: two models, 8,000 and 4,000 characters | about $0.24 | |
@@ -101,3 +101,5 @@ Newest entries go to the end. "D" is the number of a decision in [decisions.md](
 
 - **Plan approved.** Full UNLP runs move to an open model in Google Colab, the API gets 30 questions, and the judge reads about 50 answers (D50). Three local models are candidates (D51).
 - **New revision of the Tax Code:** at 12:50 the API of the Rada answered with the server error 500 to a request for the list of revisions. Nothing was downloaded; the next try is after 20:00.
+- **`gpt-6-luna`** replaces `gpt-5.4-nano` in the comparison, because the latter is shut down in April (D50). `e82709e`
+- **Step 2, answer format:** the prompt, the format of an answer and a check of each quote by code (D52). Parts of articles are now called "ч." (D53). No model was called, free of charge.

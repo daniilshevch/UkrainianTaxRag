@@ -86,8 +86,28 @@ class _Node:
                 return f"Ст. {self.number}"
             case Level.LETTERED_ITEM:
                 return f'пп. "{self.number}"'
-        is_point = not any(node.level >= Level.NUMBER for node in self.ancestors)
-        return f"{'п.' if is_point else 'пп.'} {self.number}"
+        if self.is_part:
+            return f"ч. {self.number}"
+        points = [node for node in self.ancestors if node.level >= Level.NUMBER]
+        if not points or (len(points) == 1 and points[0].is_part):
+            return f"п. {self.number}"
+        return f"пп. {self.number}"
+
+    @property
+    def is_part(self) -> bool:
+        """Is it a part of an article ("частина"), the first level in ordinary laws?
+
+        Lawyers write "п. 4 ч. 1 ст. 4" for them. A point of the Tax Code repeats the number
+        of its article ("291.4"), and a part has only its own ("1"). Sections without
+        articles have points.
+        """
+        parent = self.ancestors[-1] if self.ancestors else None
+        return (
+            self.level is Level.NUMBER
+            and parent is not None
+            and parent.level is Level.ARTICLE
+            and "." not in self.number
+        )
 
     def add(self, paragraph: Paragraph) -> None:
         """Append a paragraph; table cells of one row form one line: "a | b"."""

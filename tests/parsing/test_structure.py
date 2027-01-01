@@ -202,3 +202,27 @@ REPEALED_NOTE = "{Статтю 125 виключено на підставі За
 )
 def test_only_empty_points_are_repealed(texts, repealed):
     assert [block.repealed for block in build(*texts)] == repealed
+
+
+def test_parts_of_an_article_in_an_ordinary_law():
+    blocks = build(
+        "Розділ II ПЛАТНИКИ",
+        "Стаття 4. Платники єдиного внеску",
+        "1. Платниками єдиного внеску є:",
+        "1) роботодавці:",
+        "а) підприємства",
+        "2. Особи, зазначені у пункті 4, звільняються від сплати",
+        "Розділ VIII ПРИКІНЦЕВІ ПОЛОЖЕННЯ",
+        "1. Цей Закон набирає чинності:",
+        "1) з 1 січня",
+    )
+    assert paths(blocks)[2:] == [
+        "Розділ II › Ст. 4 › ч. 1",
+        "Розділ II › Ст. 4 › ч. 1 › п. 1",
+        'Розділ II › Ст. 4 › ч. 1 › п. 1 › пп. "а"',
+        "Розділ II › Ст. 4 › ч. 2",
+        "Розділ VIII",
+        "Розділ VIII › п. 1",
+        "Розділ VIII › п. 1 › пп. 1",
+    ]
+    assert (blocks[3].point, blocks[3].subpoints) == ("1", ("1",))  # Only labels differ

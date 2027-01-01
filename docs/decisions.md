@@ -620,9 +620,31 @@ Each entry records the decision, the alternatives and the reason for the choice.
 - **Our score cannot be compared with them directly:** the hidden test has about 2,100 questions and a third, military domain. We have only the 461 open questions. The Kaggle leaderboard is open for further submissions, so an exact comparison is possible later.
 - **Source:** the papers of the task, [overview](https://aclanthology.org/2026.unlp-1.22/), [first place](https://aclanthology.org/2026.unlp-1.20/), [second place](https://arxiv.org/abs/2604.22095).
 
+## 52. Code checks every quote, and the path comes from the chunk
+
+- **Date:** 2027-01-01
+- **Decision:** the model returns quotes, each with the number of its source, then the mark `has_answer`, then the answer. The code looks for each quote in the text of that source. What is not found is dropped together with its mark [n] in the answer. If nothing is left, the user gets a refusal.
+- **Alternatives:** trust the model; ask a second model to check. The first finds no invented quotes, the second costs money and can be wrong too.
+- **What may differ in a quote:** spaces, letter case, and the kind of quotation marks, apostrophes and dashes. A changed word or number, or words left out, mean that the quote is not valid. A quote needs at least three words. The user always sees the wording of the document, not the copy of the model.
+- **Only `text` may be quoted,** not the context, because the context repeats words from another place of the law.
+- **The path, the date and the link are taken from the chunk,** so the model cannot invent them in a citation. It can still name a wrong point inside the text of the answer; this is measured later.
+- **Two kinds of refusal are kept apart:** the model found no answer, or it answered without a valid quote. The second kind is a fault of the model.
+- **Quotes come before the answer in the format,** so the model looks for evidence first. This is a common practice; it was not measured here.
+- **The prompt is in Ukrainian,** because it uses names of levels of the law and will also be given to Ukrainian local models. The instructions are always the same and come first, the question is last, so a repeated beginning can be cheaper.
+- **Check on both laws:** one random piece of each of the 4,124 chunks, with other spaces, quotation marks, dashes and letter case, was found every time. In 1,449 of them one digit was changed, and all but one were rejected. In that one case the chunk really has the same sentence with the other number.
+- **Known limits:** a real quote does not prove that the answer follows from it. That is the work of the judge of faithfulness. Nothing was sent to a model yet.
+- **Size of a prompt:** 404 tokens of instructions and about 2,800 for 7,700 characters of sources (one example, tokenizer `o200k_base`), a little less than in the cost estimate.
+
+## 53. Parts of articles are called "ч.", not "п."
+
+- **Date:** 2027-01-01
+- **Decision:** a number without a dot right under an article is a part: "Ст. 4 › ч. 1 › п. 4". Lawyers cite the Social Contribution Law in this way. Points of the Tax Code repeat the number of the article ("291.4") and stay "п.". Sections without articles, such as final provisions, keep points.
+- **Alternatives:** a setting for each law; changing the label only when a citation is shown. With the second one the model and the search would see another name than the user.
+- **Effect:** labels change in 148 of 202 chunks of the Social Contribution Law and in 3 of 3,922 chunks of the Tax Code (article 346-1, which has plain numbers too). Texts and ids stay the same.
+- **Not applied to the data yet:** the chunks and vectors are made again together with the new revision of the Tax Code (step 1).
+
 ## Open questions
 
-- **Level names in the Social Contribution Law (before the generation stage).** Lawyers call "1." in article 4 of law 2464-17 a part ("ч. 1 ст. 4"), but our path says "п. 1". Citations would look wrong, so labels must depend on the document.
 - **Tax questions from ZIR (tax question stage).** The site returns 403 to scripts, so pages are saved by hand and only local files are parsed. The format of manually saved pages is not checked yet.
 - **Neighbours of a found chunk (generation stage).** Half of the search errors on dev are one page away (decision 48). Check whether adding the chunks before and after a found one helps the answer more than the same number of characters of further results.
 - **Everyday words (tax question stage).** Neither search connects "ФОП на спрощенці" with the simplified tax system: the top 5 of both has only excise rules and other sections. Consider rewriting a question into the words of the law.
