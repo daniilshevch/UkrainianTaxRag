@@ -1,7 +1,7 @@
 """Application settings, read from RAG_* environment variables."""
 
 from dotenv import find_dotenv, load_dotenv
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -20,6 +20,10 @@ class Settings(BaseSettings):
 
     # US dollars per million tokens. It belongs to the model, so it is set next to it.
     embeddings_price: float | None = None
+    # The same for language models: {"provider:model": {"input": .., "cached": .., "output": ..}}
+    llm_prices: dict[str, dict[str, float]] = Field(default_factory=dict)
+    # US dollars for the whole project. Paid requests stop before the total exceeds it.
+    budget: float | None = None
 
     # Collections in the database to search, separated by commas: one revision of each law.
     collections: str | None = None

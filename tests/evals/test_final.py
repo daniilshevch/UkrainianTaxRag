@@ -36,6 +36,7 @@ def project(monkeypatch, tmp_path):
 
     monkeypatch.setenv("RAG_EMBEDDINGS", "fake:m")
     monkeypatch.setenv("RAG_EMBEDDINGS_PRICE", "2")
+    monkeypatch.setenv("RAG_BUDGET", "1")
     monkeypatch.setattr(command, "init_embeddings", lambda model: FakeEmbedder())
     monkeypatch.setattr(command, "token_counter", lambda model: len)
     monkeypatch.setattr(command.truststore, "inject_into_ssl", lambda: None)

@@ -15,6 +15,7 @@ from langchain.embeddings import init_embeddings
 
 from tax_rag.chunking.chunks import Chunk
 from tax_rag.config import load_settings
+from tax_rag.costs import open_ledger
 from tax_rag.embeddings.files import load_vectors, model_folder
 from tax_rag.embeddings.tokens import token_counter
 from tax_rag.evals.metrics import difference_interval, first_right, mrr_at, recall_at
@@ -87,7 +88,9 @@ def main(argv: list[str] | None = None) -> None:
         if not args.pay:
             print("Nothing was sent. Add --pay to make the vectors.")
             return
-        saved.add(missing, init_embeddings(model))
+        with open_ledger().request("vectors of questions", model, cost) as payment:
+            saved.add(missing, init_embeddings(model))
+            payment.cost, payment.details = cost, {"input_tokens": tokens}
 
     chunks = read_records(Chunk, args.chunks)
     vectors = load_vectors(folder / f"{args.chunks.stem}.parquet", chunks, model)

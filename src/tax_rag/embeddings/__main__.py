@@ -12,6 +12,7 @@ from langchain.embeddings import init_embeddings
 
 from tax_rag.chunking.chunks import Chunk
 from tax_rag.config import load_settings
+from tax_rag.costs import open_ledger
 from tax_rag.embeddings.embed import embed_batch, make_batches, missing_texts
 from tax_rag.embeddings.files import model_folder, read_known_vectors, write_vectors
 from tax_rag.embeddings.tokens import token_counter
@@ -60,11 +61,15 @@ def main(argv: list[str] | None = None) -> None:
         return
     else:
         embedder = init_embeddings(model)
+        ledger = open_ledger(run_limit=tokens * price / 1e6 * 1.001)  # Only what was shown
         done = 0
         for batch in make_batches(missing, args.batch_tokens):
-            known |= embed_batch(embedder, batch)
+            size = sum(text.tokens for text in batch)
+            with ledger.request("vectors of chunks", model, size * price / 1e6) as payment:
+                known |= embed_batch(embedder, batch)
+                payment.cost, payment.details = size * price / 1e6, {"input_tokens": size}
             save()  # After every batch: a failure loses at most one of them
-            done += sum(text.tokens for text in batch)
+            done += size
             print(f"  {done:,} of {tokens:,} tokens, ${done * price / 1e6:.4f}")
     print(f"\nSaved to {folder}")
 
