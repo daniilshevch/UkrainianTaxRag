@@ -60,4 +60,13 @@ Score of the UNLP task: `0.5 * right letter + 0.25 * right document + 0.25 * pag
 | gpt-6-luna | 8,000 | 0.994 | 1.000 | 1.000 | 0.975 |
 | gpt-6-luna | 4,000 | 0.994 | 1.000 | 1.000 | 0.975 |
 
-This is a small check, not a final result: the sample is part of dev, one question is 3.3 points, and the models are equal within this precision. Full runs on dev and test follow.
+This is a small check, not a final result: the sample is part of dev, one question is 3.3 points, and the models are equal within this precision.
+
+All 235 dev questions, a local model with 4 bits on a free T4 GPU, 8,000 characters:
+
+| Model | Query | Score | Right letter | Document | Page |
+|---|---|---|---|---|---|
+| MamayLM-Gemma-3-12B v2.0 | question | 0.964 | 0.953 | 0.992 | 0.957 |
+| MamayLM-Gemma-3-12B v2.0 | question + options | 0.958 | 0.949 | 0.983 | 0.949 |
+
+Two more models follow on dev, then the best one on test.

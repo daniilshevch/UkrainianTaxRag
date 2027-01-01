@@ -704,6 +704,23 @@ Each entry records the decision, the alternatives and the reason for the choice.
   - It is dev, which was used to choose the search, and not the hidden test of the task. The scores of the participants cannot be compared with it.
 - **Next:** the model for the tax assistant is chosen on the trial tax questions, where refusals matter too.
 
+## 58. MamayLM on all dev questions: 0.964
+
+- **Date:** 2027-01-01
+- **Setting:** MamayLM-Gemma-3-12B v2.0, 4 bits (Q4_K_M), `llama.cpp` on the free T4 GPU of Colab, 235 dev questions, 8,000 characters of context after the bge reranker. About 85 minutes, free of charge.
+
+| Query | Metric | Right letter | Document | Page | Page of the best chunk | Valid quotes |
+|---|---|---|---|---|---|---|
+| question | 0.964 | 0.953 | 0.992 | 0.957 | 0.950 | 0.792 |
+| question + options | 0.958 | 0.949 | 0.983 | 0.949 | 0.965 | 0.777 |
+
+- **The two modes are equal within the precision:** 224 and 223 right letters of 235.
+- **Most errors are made by the model, not by the search.** With the question only, 10 of 11 errors had the right page in the prompt; the last answer was cut at 800 tokens.
+- **Quotes are its weak side.** Of 337 quotes in the first mode 267 are valid, 43 have changed text, 25 have the number of another source, and 2 differ only in a line break before a hyphen. The API models had 97-100% on 30 questions.
+- **The page from a quote is not always better:** with options the best chunk alone gives 0.965 against 0.949. The rule stays until all three models are measured.
+- **Limits:** dev was used to choose the search. In 43% of the questions the right option is the longest one, so some answers can be guessed. The scores of the participants are on other questions.
+- **Next:** Gemma 4 12B and Qwen3.5 9B on the same prompts, then the best one on test, once.
+
 ## Open questions
 
 - **How much do UNLP answers depend on the documents?** Ask the local model the same questions without sources (free, in Colab). The difference shows what the search really gives (D57).

@@ -41,7 +41,7 @@ Quality on tax questions has not been measured yet (stage 9).
 | 4 | About 20 trial tax questions, 8 of them without an answer in the documents | about $0.20 | |
 | 5 | 30 UNLP dev questions through the API: two models, 8,000 and 4,000 characters | $0.1589 | done |
 | 6 | Judge of faithfulness on about 50 answers | about $0.20 | |
-| 7 | Full UNLP runs with a local model in Colab: three models on dev, the best one on test | $0 | the notebook is ready, not run yet |
+| 7 | Full UNLP runs with a local model in Colab: three models on dev, the best one on test | $0 | MamayLM on dev: 0.964 |
 
 ## Money
 
@@ -109,3 +109,4 @@ Newest entries go to the end. "D" is the number of a decision in [decisions.md](
 - **Step 5, 30 UNLP questions through the API:** gpt-5.4-mini and gpt-6-luna with 8,000 characters both 0.994, with 4,000 characters 0.977 and 0.994; $0.1589. The questions are too easy to choose a model with them (D57).
 - **First start of the notebook in Colab:** the package, `llama.cpp` and the model were installed, but the server could not take port 8080, which was already in use there. The notebook uses 18080 now.
 - **Second model in the same session:** the notebook did not stop the server of the first model, and the memory of the session ran out. It stops the old server before the download now.
+- **MamayLM on dev,** 235 questions in Colab: 0.964 with the question only and 0.958 with options, free of charge (D58).
