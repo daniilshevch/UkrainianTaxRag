@@ -682,7 +682,32 @@ Each entry records the decision, the alternatives and the reason for the choice.
 - **The sample of 30 questions** has the same share of domains as dev, is chosen by a hash of the id and never changes. With 30 questions one answer is 3.3 points of accuracy, so only large differences can be trusted.
 - **Two search modes:** the API gets the query with options, as agreed; the local model, which is free, gets both modes. The prompt always has the options.
 
+## 57. Two API models on 30 UNLP questions: no difference that can be trusted
+
+- **Date:** 2027-01-01
+- **Setting:** the fixed sample of 30 dev questions, query with options, bge reranker, both models without thinking.
+
+| Model | Context, characters | Metric | Right letter | Page | Valid quotes | Cost |
+|---|---|---|---|---|---|---|
+| gpt-5.4-mini | 8,000 | 0.994 | 30 of 30 | 0.976 | 0.968 | $0.0857 |
+| gpt-5.4-mini | 4,000 | 0.977 | 29 of 30 | 0.976 | 0.906 | $0.0545 |
+| gpt-6-luna | 8,000 | 0.994 | 30 of 30 | 0.975 | 1.000 | $0.0116 |
+| gpt-6-luna | 4,000 | 0.994 | 30 of 30 | 0.975 | 1.000 | $0.0070 |
+
+- **What it shows:** one different answer is not a difference between models. The questions are too easy to choose a model with them. `gpt-6-luna` is not worse here and costs 7-8 times less.
+- **Context stays at 8,000 characters.** The right page is in the prompt for 29 of 30 questions, and with 4,000 for 26 of 30. The only wrong answer was given without the right page.
+- **Quotes improve the page:** 0.976 against 0.939 when the best chunk is always taken.
+- **Quotes that were refused** (4 of 120 answers, all of gpt-5.4-mini): in two the model silently corrected a misprint of the document, in one the number of the source was wrong, in one the model completed a sentence that is cut at the edge of a chunk. The check worked as planned (D52).
+- **Be careful with the number 1.000:**
+  - 30 questions are few: with 30 right answers of 30 the real accuracy may still be as low as 0.88 (95% interval).
+  - In 16 of 30 questions the right option is the longest one, while chance gives 5. A model can guess a part of the answers without documents. gpt-6-luna was right once without the page and without a quote.
+  - It is dev, which was used to choose the search, and not the hidden test of the task. The scores of the participants cannot be compared with it.
+- **Next:** the model for the tax assistant is chosen on the trial tax questions, where refusals matter too.
+
 ## Open questions
+
+- **How much do UNLP answers depend on the documents?** Ask the local model the same questions without sources (free, in Colab). The difference shows what the search really gives (D57).
+- **A right quote with a wrong source number** is refused now. The code could look for it in the other sources. Decide after the trial tax questions (D57).
 
 - **Tax questions from ZIR (tax question stage).** The site returns 403 to scripts, so pages are saved by hand and only local files are parsed. The format of manually saved pages is not checked yet.
 - **Neighbours of a found chunk (generation stage).** Half of the search errors on dev are one page away (decision 48). Check whether adding the chunks before and after a found one helps the answer more than the same number of characters of further results.

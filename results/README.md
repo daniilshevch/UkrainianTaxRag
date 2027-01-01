@@ -48,3 +48,16 @@ bge was chosen on dev, and only bge was measured on test. This was the second lo
 | `search.jsonl` | the first comparisons of the searches, dev |
 
 The reasons for each choice are in [docs/decisions.md](../docs/decisions.md), decisions 35-49.
+
+## Answers
+
+Score of the UNLP task: `0.5 * right letter + 0.25 * right document + 0.25 * page`. 30 dev questions, query with options, sources after the bge reranker.
+
+| Model | Context, characters | Score | Right letter | Document | Page |
+|---|---|---|---|---|---|
+| gpt-5.4-mini | 8,000 | 0.994 | 1.000 | 1.000 | 0.976 |
+| gpt-5.4-mini | 4,000 | 0.977 | 0.967 | 1.000 | 0.976 |
+| gpt-6-luna | 8,000 | 0.994 | 1.000 | 1.000 | 0.975 |
+| gpt-6-luna | 4,000 | 0.994 | 1.000 | 1.000 | 0.975 |
+
+This is a small check, not a final result: the sample is part of dev, one question is 3.3 points, and the models are equal within this precision. Full runs on dev and test follow.
